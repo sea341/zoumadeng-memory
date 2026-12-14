@@ -623,35 +623,19 @@ function clearGalleryZoneHighlight() {
   galleryZone = 'center';
 }
 
+let carriageHoldTimer = null;
+function cancelCarriageHold() {
+  if (carriageHoldTimer) {
+    clearTimeout(carriageHoldTimer);
+    carriageHoldTimer = null;
+  }
+}
+
 const handCtrl = new HandController(webcamVideo, handCanvas, {
   onGesture(g) {
-    if (g === 'point') {
-      if (scene.view !== 'carriage') {
-        scene.enterCarriage();
-        showToast('比 1 手势 · 已步入岁末祝福马车（握拳返回宫灯）');
-      }
-      return;
-    }
+    if (g !== 'point') cancelCarriageHold();
 
-    if (g === 'three') {
-      if (scene.view !== 'gallery') {
-        clearGalleryZoneHighlight();
-        scene.enterGallery();
-        showToast('比 3 手势 · 已进入静赏画廊（手移向屏幕左/右侧即可翻页）');
-      }
-      return;
-    }
-
-    // Inside carriage: fist exits immediately
-    if (scene.view === 'carriage') {
-      if (g === 'fist') {
-        scene.exitSpecialView();
-        showToast('已返回琉璃宫灯');
-      }
-      return;
-    }
-
-    // Inside gallery: only exit on fist when hand is resting in center (prevents accidental exit while flipping!)
+    // Inside gallery: NEVER accidentally jump into the Carriage!
     if (scene.view === 'gallery') {
       if (g === 'fist' && galleryZone === 'center') {
         const now = Date.now();
@@ -661,6 +645,37 @@ const handCtrl = new HandController(webcamVideo, handCanvas, {
           showToast('已返回琉璃宫灯');
         }
       }
+      return;
+    }
+
+    // Inside carriage: fist exits back to Palace Lantern
+    if (scene.view === 'carriage') {
+      if (g === 'fist') {
+        scene.exitSpecialView();
+        showToast('已返回琉璃宫灯');
+      }
+      return;
+    }
+
+    // Exterior view gestures:
+    if (g === 'point') {
+      // Require holding "1" upright steadily for 0.55s so casual hand movement never mis-triggers!
+      if (!carriageHoldTimer) {
+        carriageHoldTimer = setTimeout(() => {
+          carriageHoldTimer = null;
+          if (scene.view === 'exterior' && handCtrl.currentGesture === 'point') {
+            scene.enterCarriage();
+            showToast('比 1 保持 · 已步入岁末祝福马车（握拳返回宫灯）');
+          }
+        }, 550);
+      }
+      return;
+    }
+
+    if (g === 'three') {
+      clearGalleryZoneHighlight();
+      scene.enterGallery();
+      showToast('比 3 手势 · 已进入静赏画廊（手移向屏幕左/右侧即可翻页）');
       return;
     }
 

@@ -265,7 +265,7 @@ export class HandController {
       );
     };
 
-    const indexUp = isExtended(5, 6, 8, 1.03);
+    const indexUp = isExtended(5, 6, 8, 1.08);
     const middleUp = isExtended(9, 10, 12, 1.05);
     const ringUp = isExtended(13, 14, 16, 1.05);
     const pinkyUp = isExtended(17, 18, 20, 1.06);
@@ -276,8 +276,13 @@ export class HandController {
       return 'pinch';
     }
 
-    // "1" gesture (index finger alone) -> Enter Carriage
-    if (indexUp && !middleUp && !ringUp && !pinkyUp) {
+    // "1" gesture: index must be clearly extended AND pointing upright while other 3 fingers are clearly curled
+    const indexPointingUp = lm[8].y < lm[6].y - 0.03;
+    const othersCurled =
+      dist2D(lm[12], wrist) < dist2D(lm[10], wrist) * 1.02 &&
+      dist2D(lm[16], wrist) < dist2D(lm[14], wrist) * 1.02 &&
+      dist2D(lm[20], wrist) < dist2D(lm[18], wrist) * 1.02;
+    if (indexUp && indexPointingUp && othersCurled) {
       return 'point';
     }
 
