@@ -1,6 +1,7 @@
-# Protect private encryption key and friends' sealed wishes
+# Protect private encryption key, friends' sealed wishes, and local copyrighted audio
 data/.seal.key
 data/wishes.json
+audio/
 
 # OS & logs
 .DS_Store

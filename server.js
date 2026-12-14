@@ -242,6 +242,7 @@ const server = http.createServer(async (req, res) => {
     '/js/lanternScene.js',
     '/js/handController.js',
     '/js/audioEngine.js',
+    '/audio/tonghua.mp3',
   ]);
 
   let targetRel = pathname;

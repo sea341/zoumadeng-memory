@@ -95,6 +95,20 @@ export class AudioEngine {
     this.beatSec = 0.76; // Warm, tender 79 BPM
     this.loopTimer = null;
     this.nextLoopStart = 0;
+
+    // Auto-detect user's local original MP3 at /audio/tonghua.mp3 if placed in D:\zoumadeng-memory\audio\
+    this._probeLocalOriginalMp3();
+  }
+
+  async _probeLocalOriginalMp3() {
+    try {
+      const res = await fetch('/audio/tonghua.mp3', { method: 'HEAD' });
+      if (res.ok) {
+        this.audioEl.src = '/audio/tonghua.mp3';
+        this.audioEl.volume = 0.65;
+        this.customLoaded = true;
+      }
+    } catch {}
   }
 
   _ensureCtx() {
