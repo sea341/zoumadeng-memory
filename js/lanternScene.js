@@ -1950,21 +1950,23 @@ export class LanternScene {
   }
 
   /**
-   * 3D Royal Starlight Carriage (岁末鎏金祝福马车) hovering beside the Palace Lantern
+   * 3D Imperial Chinese Starlight Chariot / 汉唐飞檐鎏金云辇 (replaces Western pumpkin coach!)
+   * Shares the exact upturned-eave DNA & champagne-gold/celadon/cinnabar palette of the Palace Lantern.
    */
   _buildStarlightCarriage() {
     this.carriageGroup = new THREE.Group();
     this.carriageGroup.position.copy(this.carriageWorldPos);
-    this.carriageGroup.rotation.y = -0.52;
+    this.carriageGroup.rotation.y = -0.46;
+    this.carriageGroup.scale.setScalar(0.88);
     this.scene.add(this.carriageGroup);
 
-    // 1. Carriage glowing particle cloud (dome, arches, cabin, stardust trail)
-    const cCount = 3400;
+    const cCount = 5200;
     const cPos = new Float32Array(cCount * 3);
     const cCol = new Float32Array(cCount * 3);
-    const cGold = new THREE.Color('#ffda82');
-    const cIvory = new THREE.Color('#fff5dc');
-    const cRoseGold = new THREE.Color('#f79d5c');
+    const cGold = new THREE.Color('#f2c879');
+    const cIvory = new THREE.Color('#fff5df');
+    const cCinnabar = new THREE.Color('#e04c3b');
+    const cJade = new THREE.Color('#52d1c2');
     const tmp = new THREE.Color();
 
     for (let i = 0; i < cCount; i++) {
@@ -1972,42 +1974,91 @@ export class LanternScene {
       const u = i / cCount;
       let x = 0, y = 0, z = 0;
 
-      if (u < 0.48) {
-        // Ornate pumpkin/royal dome cabin shell
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        const rib = 1.0 + 0.08 * Math.cos(theta * 8.0);
-        const rx = 1.48 * rib;
-        const ry = 1.18 * rib;
-        const rz = 1.12 * rib;
-        // Leave arched window openings on sides for warmth
-        x = Math.sin(phi) * Math.cos(theta) * rx;
-        y = 0.55 + Math.cos(phi) * ry;
-        z = Math.sin(phi) * Math.sin(theta) * rz;
-        tmp.copy(cGold).lerp(cIvory, Math.random() * 0.45);
-      } else if (u < 0.62) {
-        // Royal Crown Finial on top of carriage roof
+      if (u < 0.30) {
+        // Sweeping Chinese Pavilion Chariot Canopy Roof (飞檐翘角华盖车顶)
+        const tx = (Math.random() - 0.5) * 2.0; // -1..1 along length
+        const tz = (Math.random() - 0.5) * 2.0; // -1..1 across width
+        const distEdge = Math.max(Math.abs(tx), Math.abs(tz));
+        const roofX = tx * 1.95;
+        const roofZ = tz * 1.38;
+        // Concave Chinese roof sweep with upturned eaves at corners
+        const yArch = 2.08 - 0.58 * Math.pow(distEdge, 0.8) + Math.pow(distEdge, 4.0) * 0.38;
+        const onRidge = Math.abs(Math.abs(tx) - Math.abs(tz)) < 0.08 || distEdge > 0.92;
+        x = roofX;
+        y = yArch + (Math.random() - 0.5) * 0.03;
+        z = roofZ;
+        if (onRidge) {
+          tmp.copy(cIvory).lerp(cGold, 0.35);
+        } else {
+          tmp.copy(Math.random() < 0.45 ? cJade : cGold).lerp(cGold, 0.4);
+        }
+      } else if (u < 0.36) {
+        // Golden Lotus Finial on Top of Chariot Canopy
         const t = Math.random();
         const a = Math.random() * Math.PI * 2;
-        const r = 0.35 * (1.0 - t * 0.6) + Math.sin(a * 6.0) * 0.06;
+        const r = 0.24 * Math.sin(t * Math.PI) * (1.0 - t * 0.5) + 0.02;
         x = Math.cos(a) * r;
-        y = 1.72 + t * 0.46;
+        y = 2.08 + t * 0.52;
         z = Math.sin(a) * r;
-        tmp.copy(cIvory);
-      } else if (u < 0.78) {
-        // Chassis base + curved front coachman seat & shafts
-        const t = Math.random();
-        x = -1.65 + t * 3.55;
-        y = -0.68 + Math.pow(Math.max(0, t - 0.65), 2.0) * 2.2 + (Math.random() - 0.5) * 0.08;
-        z = (Math.random() - 0.5) * 1.55;
-        tmp.copy(cGold).lerp(cRoseGold, 0.4);
+        tmp.copy(cIvory).lerp(cGold, 0.35);
+      } else if (u < 0.56) {
+        // Open-Arch Carved Imperial Chariot Cabin + 4 Corner Pillars + Silk Curtains (雕花轩车厢)
+        const kind = Math.random();
+        if (kind < 0.32) {
+          // 4 slim golden corner pillars
+          const sx = Math.random() < 0.5 ? -1.32 : 1.32;
+          const sz = Math.random() < 0.5 ? -0.95 : 0.95;
+          x = sx + (Math.random() - 0.5) * 0.04;
+          z = sz + (Math.random() - 0.5) * 0.04;
+          y = -0.52 + Math.random() * 2.1;
+          tmp.copy(cIvory).lerp(cGold, 0.3);
+        } else if (kind < 0.68) {
+          // Lower carved cinnabar-gold balustrade panels (朱砂雕花围栏)
+          const onSide = Math.random() < 0.65;
+          if (onSide) {
+            x = (Math.random() - 0.5) * 2.64;
+            z = (Math.random() < 0.5 ? -0.95 : 0.95) + (Math.random() - 0.5) * 0.04;
+          } else {
+            x = (Math.random() < 0.5 ? -1.32 : 1.32) + (Math.random() - 0.5) * 0.04;
+            z = (Math.random() - 0.5) * 1.9;
+          }
+          y = -0.52 + Math.random() * 0.85;
+          tmp.copy(cCinnabar).lerp(cGold, Math.random() * 0.55);
+        } else {
+          // Graceful draped warm silk curtains & corner mini lanterns
+          const sideZ = Math.random() < 0.5 ? -0.94 : 0.94;
+          const t = Math.random();
+          x = (Math.random() < 0.5 ? -1 : 1) * (0.45 + t * 0.85);
+          y = 1.52 - Math.sin(t * Math.PI * 0.8) * 0.72 - Math.random() * 0.35;
+          z = sideZ;
+          tmp.copy(cCinnabar).lerp(cIvory, 0.25);
+        }
+      } else if (u < 0.66) {
+        // 4 Hanging Eave Corner Tassels + Front Curved Dragon Shafts (车辕与流苏)
+        if (Math.random() < 0.45) {
+          const sx = Math.random() < 0.5 ? -1.92 : 1.92;
+          const sz = Math.random() < 0.5 ? -1.35 : 1.35;
+          const t = Math.random();
+          x = sx + (Math.random() - 0.5) * 0.04;
+          z = sz + (Math.random() - 0.5) * 0.04;
+          y = 1.85 - t * 0.95;
+          tmp.copy(cCinnabar).lerp(cGold, t * 0.7);
+        } else {
+          // Graceful upturned front shafts (曲辕)
+          const t = Math.random();
+          x = -1.6 + t * 4.4;
+          z = (Math.random() < 0.5 ? -0.78 : 0.78) * (1.0 - Math.max(0, t - 0.65) * 0.4);
+          y = -0.62 + Math.pow(Math.max(0, t - 0.62), 2.0) * 3.8 + (Math.random() - 0.5) * 0.05;
+          tmp.copy(cGold).lerp(cIvory, 0.35);
+        }
       } else {
-        // Shimmering stardust trail beneath & behind carriage
+        // Flowing Celadon-and-Gold Cloud & Stardust Trail (石青鎏金祥云星轨)
         const t = Math.random();
-        x = -3.8 + t * 6.6;
-        y = -1.28 + Math.sin(t * Math.PI * 2.0) * 0.14 + (Math.random() - 0.5) * 0.25;
-        z = (Math.random() - 0.5) * 2.4;
-        tmp.copy(cGold).lerp(cRoseGold, Math.random());
+        const wave = Math.sin(t * Math.PI * 3.0) * 0.35;
+        x = -4.2 + t * 7.6;
+        y = -1.28 + Math.sin(t * Math.PI * 2.0) * 0.16 + (Math.random() - 0.5) * 0.22;
+        z = wave + (Math.random() - 0.5) * 2.2;
+        tmp.copy(Math.random() < 0.45 ? cJade : cGold).lerp(cIvory, Math.random() * 0.35);
       }
 
       cPos[i3] = x;
@@ -2021,106 +2072,96 @@ export class LanternScene {
     const cGeo = new THREE.BufferGeometry();
     cGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
     cGeo.setAttribute('color', new THREE.BufferAttribute(cCol, 3));
+    const cSparkTex = createGlowSpriteTexture(
+      'rgba(255,255,255,0.95)',
+      'rgba(255,232,180,0.55)',
+      'rgba(255,200,120,0)'
+    );
     const cMat = new THREE.PointsMaterial({
-      size: 0.075,
+      size: 0.115,
+      map: cSparkTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.carriageParticles = new THREE.Points(cGeo, cMat);
     this.carriageGroup.add(this.carriageParticles);
 
-    // 2. Crisp Golden Architectural Carriage Ribs (Wireframe Filigree)
-    const wirePts = [];
-    for (let r = 0; r < 8; r++) {
-      const a = (r / 8) * Math.PI * 2;
-      let px = 0, py = 1.73, pz = 0;
-      for (let s = 1; s <= 12; s++) {
-        const phi = (s / 12) * Math.PI;
-        const nx = Math.sin(phi) * Math.cos(a) * 1.52;
-        const ny = 0.55 + Math.cos(phi) * 1.2;
-        const nz = Math.sin(phi) * Math.sin(a) * 1.16;
-        wirePts.push(px, py, pz, nx, ny, nz);
-        px = nx; py = ny; pz = nz;
-      }
-    }
-    // Chassis side rails
-    wirePts.push(-1.5, -0.68, 0.9, 1.8, -0.68, 0.9);
-    wirePts.push(-1.5, -0.68, -0.9, 1.8, -0.68, -0.9);
-    wirePts.push(1.8, -0.68, 0.9, 2.35, -0.22, 0.65);
-    wirePts.push(1.8, -0.68, -0.9, 2.35, -0.22, -0.65);
-
-    const wGeo = new THREE.BufferGeometry();
-    wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3));
+    // Keep carriageWireMat as subtle hover accent (no stiff wireframe cage!)
     this.carriageWireMat = new THREE.LineBasicMaterial({
       color: 0xffe099,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    this.carriageGroup.add(new THREE.LineSegments(wGeo, this.carriageWireMat));
 
-    // 3. Four Rotating Spoked Golden Wheels!
+    // Pure Particle-Sculpted Rotating Filigree Wheels (流光粒子镂空车轮，告别生硬直线轮!)
     this.carriageWheels = [];
     const wheelConfigs = [
-      { x: -1.05, y: -0.78, z: 1.05, r: 0.64 },
-      { x: -1.05, y: -0.78, z: -1.05, r: 0.64 },
-      { x: 1.08, y: -0.92, z: 0.98, r: 0.48 },
-      { x: 1.08, y: -0.92, z: -0.98, r: 0.48 },
+      { x: -0.98, y: -0.68, z: 1.08, r: 0.72 },
+      { x: -0.98, y: -0.68, z: -1.08, r: 0.72 },
+      { x: 1.08, y: -0.84, z: 1.02, r: 0.52 },
+      { x: 1.08, y: -0.84, z: -1.02, r: 0.52 },
     ];
     for (const wc of wheelConfigs) {
-      const wheelPts = [];
-      const segs = 24;
-      for (let i = 0; i < segs; i++) {
-        const a0 = (i / segs) * Math.PI * 2;
-        const a1 = ((i + 1) / segs) * Math.PI * 2;
-        wheelPts.push(
-          Math.cos(a0) * wc.r, Math.sin(a0) * wc.r, 0,
-          Math.cos(a1) * wc.r, Math.sin(a1) * wc.r, 0
-        );
+      const wPts = [];
+      const wCols = [];
+      // Outer rim + inner lotus ring + 12 spokes made of soft glowing gold particles
+      for (let i = 0; i < 140; i++) {
+        const a = (i / 140) * Math.PI * 2;
+        const r = i < 95 ? wc.r : wc.r * 0.42;
+        wPts.push(Math.cos(a) * r, Math.sin(a) * r, (Math.random() - 0.5) * 0.03);
+        wCols.push(cGold.r, cGold.g, cGold.b);
       }
-      // 8 spokes
-      for (let sp = 0; sp < 8; sp++) {
-        const a = (sp / 8) * Math.PI * 2;
-        wheelPts.push(0, 0, 0, Math.cos(a) * wc.r, Math.sin(a) * wc.r, 0);
+      for (let sp = 0; sp < 12; sp++) {
+        const a = (sp / 12) * Math.PI * 2;
+        for (let step = 1; step <= 6; step++) {
+          const r = (step / 6) * wc.r;
+          wPts.push(Math.cos(a) * r, Math.sin(a) * r, 0);
+          wCols.push(cIvory.r, cIvory.g, cIvory.b);
+        }
       }
       const wg = new THREE.BufferGeometry();
-      wg.setAttribute('position', new THREE.Float32BufferAttribute(wheelPts, 3));
-      const wm = new THREE.LineBasicMaterial({
-        color: 0xffdf8c,
+      wg.setAttribute('position', new THREE.Float32BufferAttribute(wPts, 3));
+      wg.setAttribute('color', new THREE.Float32BufferAttribute(wCols, 3));
+      const wm = new THREE.PointsMaterial({
+        size: 0.095,
+        map: cSparkTex,
+        vertexColors: true,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.88,
         blending: THREE.AdditiveBlending,
+        depthWrite: false,
       });
-      const wheel = new THREE.LineSegments(wg, wm);
+      const wheel = new THREE.Points(wg, wm);
       wheel.position.set(wc.x, wc.y, wc.z);
       this.carriageGroup.add(wheel);
       this.carriageWheels.push(wheel);
     }
 
-    // 4. Subtle Cozy Interior Carriage Glow Sprite (restrained, zero overexposure)
-    const glowTex = createGlowSpriteTexture('rgba(255,244,215,0.6)', 'rgba(235,165,70,0.22)', 'rgba(200,110,30,0)');
+    // Subtle Cozy Interior Chariot Lantern Warmth
+    const glowTex = createGlowSpriteTexture('rgba(255,244,215,0.55)', 'rgba(235,155,70,0.2)', 'rgba(200,110,30,0)');
     this.carriageGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: glowTex,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.26,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
     );
-    this.carriageGlow.scale.set(2.2, 1.9, 1);
-    this.carriageGlow.position.set(0, 0.5, 0);
+    this.carriageGlow.scale.set(2.4, 2.0, 1);
+    this.carriageGlow.position.set(0, 0.55, 0);
     this.carriageGroup.add(this.carriageGlow);
 
-    // 5. Invisible Clickable Hitbox for Easy Clicking
-    const hitGeo = new THREE.SphereGeometry(2.15, 16, 16);
+    // Clickable Hitbox
+    const hitGeo = new THREE.SphereGeometry(2.25, 16, 16);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     this.carriageHitbox = new THREE.Mesh(hitGeo, hitMat);
-    this.carriageHitbox.position.set(0, 0.3, 0);
+    this.carriageHitbox.position.set(0, 0.35, 0);
     this.carriageHitbox.userData.isCarriage = true;
     this.carriageGroup.add(this.carriageHitbox);
   }
