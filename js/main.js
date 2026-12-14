@@ -612,6 +612,8 @@ modeButtons.forEach((btn) => {
 // MediaPipe Hand Controller
 // =========================================================================
 let lastHandFlipTime = 0;
+let gallerySwipeAccum = 0;
+let lastSwipeSampleTime = 0;
 const handCtrl = new HandController(webcamVideo, handCanvas, {
   onGesture(g) {
     if (g === 'point') {
@@ -625,7 +627,7 @@ const handCtrl = new HandController(webcamVideo, handCanvas, {
     if (g === 'three') {
       if (scene.view !== 'gallery') {
         scene.enterGallery();
-        showToast('比 3 手势 · 已进入静赏画廊（左右挥手切图 / 握拳返回）');
+        showToast('比 3 手势 · 已进入静赏画廊（左右轻挥手切图 / 握拳返回）');
       }
       return;
     }
@@ -652,9 +654,21 @@ const handCtrl = new HandController(webcamVideo, handCanvas, {
   onSwipe(impulse) {
     if (scene.view === 'gallery') {
       const now = Date.now();
-      if (Math.abs(impulse) > 0.025 && now - lastHandFlipTime > 650) {
+      // Reset accumulator if hand paused for > 320ms
+      if (now - lastSwipeSampleTime > 320) {
+        gallerySwipeAccum = 0;
+      }
+      lastSwipeSampleTime = now;
+
+      if (now - lastHandFlipTime < 520) return;
+
+      gallerySwipeAccum += impulse;
+      // Trigger cleanly once hand smoothly glides ~7% of frame width
+      if (Math.abs(gallerySwipeAccum) >= 0.042) {
+        const dir = gallerySwipeAccum < 0 ? 1 : -1; // Right-to-Left = Next page, Left-to-Right = Prev page
+        gallerySwipeAccum = 0;
         lastHandFlipTime = now;
-        scene.stepGallery(impulse > 0 ? -1 : 1);
+        scene.stepGallery(dir);
       }
       return;
     }
