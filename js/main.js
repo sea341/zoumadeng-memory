@@ -631,19 +631,30 @@ function cancelCarriageHold() {
   }
 }
 
+let galleryExitTimer = null;
+function cancelGalleryExit() {
+  if (galleryExitTimer) {
+    clearTimeout(galleryExitTimer);
+    galleryExitTimer = null;
+  }
+}
+
 const handCtrl = new HandController(webcamVideo, handCanvas, {
   onGesture(g) {
     if (g !== 'point') cancelCarriageHold();
+    if (g !== 'fist') cancelGalleryExit();
 
-    // Inside gallery: NEVER accidentally jump into the Carriage!
+    // Inside gallery: fist cleanly exits back to Palace Lantern (short 350ms hold avoids flip misfire & never gets stuck!)
     if (scene.view === 'gallery') {
-      if (g === 'fist' && galleryZone === 'center') {
-        const now = Date.now();
-        if (now - lastZoneFlipTime > 900) {
-          scene.exitSpecialView();
-          clearGalleryZoneHighlight();
-          showToast('已返回琉璃宫灯');
-        }
+      if (g === 'fist' && !galleryExitTimer) {
+        galleryExitTimer = setTimeout(() => {
+          galleryExitTimer = null;
+          if (scene.view === 'gallery' && handCtrl.currentGesture === 'fist') {
+            scene.exitSpecialView();
+            clearGalleryZoneHighlight();
+            showToast('握拳 · 已返回琉璃宫灯');
+          }
+        }, 350);
       }
       return;
     }
