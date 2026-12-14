@@ -172,25 +172,95 @@ function createDefaultArtTexture(item) {
   return tex;
 }
 
+/**
+ * Helper: trace a graceful Chinese chamfered-corner (委角宫廷框) path
+ */
+function traceChineseFramePath(ctx, x, y, w, h, cut = 26) {
+  ctx.beginPath();
+  ctx.moveTo(x + cut, y);
+  ctx.lineTo(x + w - cut, y);
+  ctx.lineTo(x + w, y + cut);
+  ctx.lineTo(x + w, y + h - cut);
+  ctx.lineTo(x + w - cut, y + h);
+  ctx.lineTo(x + cut, y + h);
+  ctx.lineTo(x, y + h - cut);
+  ctx.lineTo(x, y + cut);
+  ctx.closePath();
+}
+
+function drawCornerFlourish(ctx, w, h, pad = 28) {
+  ctx.strokeStyle = 'rgba(255, 226, 162, 0.72)';
+  ctx.lineWidth = 2;
+  const len = 34;
+  // 4 delicate gilded cloud/key-fret corner brackets
+  const corners = [
+    [pad, pad, 1, 1],
+    [w - pad, pad, -1, 1],
+    [pad, h - pad, 1, -1],
+    [w - pad, h - pad, -1, -1],
+  ];
+  for (const [cx, cy, sx, sy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(cx + sx * 14, cy);
+    ctx.lineTo(cx + sx * len, cy);
+    ctx.moveTo(cx, cy + sy * 14);
+    ctx.lineTo(cx, cy + sy * len);
+    ctx.stroke();
+
+    // Tiny golden pearl dot at each corner vertex
+    ctx.fillStyle = '#ffe9b0';
+    ctx.beginPath();
+    ctx.arc(cx + sx * 7, cy + sy * 7, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function createFramedPhotoTexture(img, labelText = '') {
   const w = 640;
-  const h = 800;
+  const h = 820;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#120f0d';
-  ctx.fillRect(0, 0, w, h);
+  // Transparent outside the ornate chamfered Chinese frame (eliminates harsh blocky cutout!)
+  ctx.clearRect(0, 0, w, h);
 
-  ctx.strokeStyle = 'rgba(235, 198, 128, 0.58)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(18, 18, w - 36, h - 36);
+  // Subtle top golden hanging loop accent
+  ctx.strokeStyle = 'rgba(248, 214, 142, 0.78)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(w * 0.5, 22, 12, 0, Math.PI * 2);
+  ctx.stroke();
 
-  const padX = 34;
-  const padTop = 34;
+  const fx = 16, fy = 34, fw = w - 32, fh = h - 50;
+
+  // Translucent Midnight-Indigo & Warm Bronze Silk Brocade Backing
+  ctx.save();
+  traceChineseFramePath(ctx, fx, fy, fw, fh, 30);
+  const bg = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+  bg.addColorStop(0, 'rgba(20, 26, 46, 0.90)');
+  bg.addColorStop(0.55, 'rgba(26, 20, 32, 0.92)');
+  bg.addColorStop(1, 'rgba(34, 20, 22, 0.90)');
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  // Warm outer champagne-gold double filigree rim
+  ctx.strokeStyle = 'rgba(248, 214, 142, 0.78)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+
+  traceChineseFramePath(ctx, fx + 10, fy + 10, fw - 20, fh - 20, 24);
+  ctx.strokeStyle = 'rgba(110, 214, 204, 0.36)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Draw user's photo clipped inside a refined chamfered inner window
+  const padX = 46;
+  const padTop = 66;
   const boxW = w - padX * 2;
-  const boxH = h - 134;
+  const boxH = h - 196;
 
   const imgRatio = img.width / img.height;
   const boxRatio = boxW / boxH;
@@ -204,20 +274,47 @@ function createFramedPhotoTexture(img, labelText = '') {
   }
 
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(padX, padTop, boxW, boxH);
+  traceChineseFramePath(ctx, padX, padTop, boxW, boxH, 18);
   ctx.clip();
   ctx.drawImage(img, sx, sy, sw, sh, padX, padTop, boxW, boxH);
+
+  // Soft warm atmospheric inner vignette so photo melts gently into the night lantern palette
+  const vig = ctx.createRadialGradient(
+    padX + boxW * 0.5, padTop + boxH * 0.5, boxW * 0.25,
+    padX + boxW * 0.5, padTop + boxH * 0.5, boxH * 0.72
+  );
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(0.78, 'rgba(18, 14, 24, 0.14)');
+  vig.addColorStop(1, 'rgba(16, 12, 22, 0.48)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(padX, padTop, boxW, boxH);
   ctx.restore();
 
-  ctx.strokeStyle = 'rgba(255, 230, 175, 0.32)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(padX, padTop, boxW, boxH);
+  // Crisp gold inner window hairline
+  traceChineseFramePath(ctx, padX, padTop, boxW, boxH, 18);
+  ctx.strokeStyle = 'rgba(255, 226, 162, 0.55)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
 
-  ctx.fillStyle = 'rgba(247, 235, 213, 0.9)';
-  ctx.font = '400 22px "Noto Serif SC", "Songti SC", serif';
+  drawCornerFlourish(ctx, w, h, 36);
+
+  // Delicate Cinnabar Red Seal Stamp (朱砂「忆」印)
+  ctx.fillStyle = 'rgba(206, 62, 46, 0.88)';
+  ctx.fillRect(w - 88, h - 102, 28, 28);
+  ctx.strokeStyle = 'rgba(255, 228, 172, 0.55)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(w - 88, h - 102, 28, 28);
+  ctx.fillStyle = '#fff2d8';
+  ctx.font = '14px "Noto Serif SC", serif';
   ctx.textAlign = 'center';
-  ctx.fillText(labelText || '岁岁灯火 · 记忆留痕', w * 0.5, h - 50);
+  ctx.textBaseline = 'middle';
+  ctx.fillText('忆', w - 74, h - 87);
+
+  // Poetic Songti caption centered at bottom
+  ctx.fillStyle = 'rgba(255, 238, 198, 0.92)';
+  ctx.font = '400 23px "Noto Serif SC", "Songti SC", serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(labelText || '岁岁灯火 · 记忆留痕', w * 0.5, h - 76);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -2189,36 +2286,37 @@ export class LanternScene {
         ? createFramedPhotoTexture(mem.customImage, mem.title)
         : createDefaultArtTexture(mem);
 
-      // Layer 1 (z = -0.10): Very subtle dark-gold edge separation (no muddy orange blob!)
+      // Layer 1 (z = -0.10): Very subtle warm edge separation halo
       const haloMat = new THREE.SpriteMaterial({
         map: this._cardBackGlowTex,
         transparent: true,
-        opacity: 0.0,
+        opacity: 0.14,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       const halo = new THREE.Sprite(haloMat);
-      halo.scale.set(cardW * 1.15, cardH * 1.15, 1);
-      halo.position.set(0, 0, -0.11);
+      halo.scale.set(cardW * 1.32, cardH * 1.28, 1);
+      halo.position.set(0, 0, -0.06);
       group.add(halo);
 
-      // Layer 2 (z = -0.032): Slim 3D dark-ebony metallic backing slab
-      const slabGeo = new THREE.BoxGeometry(cardW + 0.07, cardH + 0.07, 0.045);
+      // Layer 2: Invisible/soft translucent backing (removes harsh dark rectangular cutout!)
+      const slabGeo = new THREE.PlaneGeometry(cardW * 0.92, cardH * 0.92);
       const slabMat = new THREE.MeshBasicMaterial({
-        color: 0x16110d,
+        color: 0x101424,
         transparent: true,
-        opacity: 0.96,
+        opacity: 0.0,
+        depthWrite: false,
       });
       const slab = new THREE.Mesh(slabGeo, slabMat);
-      slab.position.set(0, 0, -0.028);
+      slab.position.set(0, 0, -0.02);
       group.add(slab);
 
-      // Layer 3 (z = +0.004): Crisp High-DPI Photo Plane
+      // Layer 3 (z = +0.004): Ornate Chamfered Chinese Silk-Brocade Photo Plane
       const geo = new THREE.PlaneGeometry(cardW, cardH);
       const mat = new THREE.MeshBasicMaterial({
         map: texture,
         transparent: true,
-        opacity: 0.98,
+        opacity: 0.96,
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(geo, mat);
@@ -2226,22 +2324,18 @@ export class LanternScene {
       mesh.userData.cardIndex = idx;
       group.add(mesh);
 
-      // Layer 4 (z = +0.022): Clean, single luxury champagne-gold 1px hairline border (no cluttered sci-fi brackets!)
-      const hw = cardW * 0.515;
-      const hh = cardH * 0.515;
-      const zFloat = 0.022;
-      const framePts = [
-        -hw, -hh, zFloat, hw, -hh, zFloat,
-        hw, -hh, zFloat, hw, hh, zFloat,
-        hw, hh, zFloat, -hw, hh, zFloat,
-        -hw, hh, zFloat, -hw, -hh, zFloat,
+      // Layer 4: Delicate floating golden silk hanging thread above the photo charm
+      const threadPts = [
+        0, cardH * 0.48, 0.01,
+        0, cardH * 0.48 + 0.55, 0.01,
       ];
       const borderGeo = new THREE.BufferGeometry();
-      borderGeo.setAttribute('position', new THREE.Float32BufferAttribute(framePts, 3));
+      borderGeo.setAttribute('position', new THREE.Float32BufferAttribute(threadPts, 3));
       const borderMat = new THREE.LineBasicMaterial({
-        color: 0xe8c784,
+        color: 0xf5d48a,
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
       });
       group.add(new THREE.LineSegments(borderGeo, borderMat));
 
@@ -2772,10 +2866,10 @@ export class LanternScene {
         const tint = absRel === 0 ? 1.0 : absRel === 1 ? 0.58 : 0.34;
         card.mat.opacity += (op - card.mat.opacity) * cardLerp;
         card.mat.color.lerp(new THREE.Color(tint, tint, tint), cardLerp);
-        card.slabMat.opacity += (op * 0.95 - card.slabMat.opacity) * cardLerp;
-        card.borderMat.opacity += ((absRel === 0 ? 0.85 : op * 0.45) - card.borderMat.opacity) * cardLerp;
-        card.haloMat.opacity += (0.0 - card.haloMat.opacity) * cardLerp;
-        card.sheenMat.opacity += ((absRel === 0 ? 0.2 : 0.06) - card.sheenMat.opacity) * cardLerp;
+        card.slabMat.opacity = 0.0;
+        card.borderMat.opacity += ((absRel === 0 ? 0.5 : op * 0.3) - card.borderMat.opacity) * cardLerp;
+        card.haloMat.opacity += ((absRel === 0 ? 0.16 : 0.0) - card.haloMat.opacity) * cardLerp;
+        card.sheenMat.opacity += ((absRel === 0 ? 0.18 : 0.04) - card.sheenMat.opacity) * cardLerp;
         continue;
       }
 
@@ -2789,10 +2883,10 @@ export class LanternScene {
         card.group.scale.lerp(new THREE.Vector3(s, s, s), cardLerp);
         card.mat.opacity += (1.0 - card.mat.opacity) * cardLerp;
         card.mat.color.lerp(new THREE.Color(1, 1, 1), cardLerp);
-        card.slabMat.opacity += (0.96 - card.slabMat.opacity) * cardLerp;
-        card.borderMat.opacity += (0.95 - card.borderMat.opacity) * cardLerp;
-        card.haloMat.opacity += (0.65 - card.haloMat.opacity) * cardLerp;
-        card.sheenMat.opacity += (0.55 - card.sheenMat.opacity) * cardLerp;
+        card.slabMat.opacity = 0.0;
+        card.borderMat.opacity += (0.6 - card.borderMat.opacity) * cardLerp;
+        card.haloMat.opacity += (0.18 - card.haloMat.opacity) * cardLerp;
+        card.sheenMat.opacity += (0.22 - card.sheenMat.opacity) * cardLerp;
       } else {
         // Wide 3-level staggered spiral: generous breathing space, zero cluttered card overlap
         const spreadFactor = 0.85 * this.weights.lantern + 1.45 * this.weights.galaxy + 1.05 * this.weights.moon;
@@ -2824,19 +2918,19 @@ export class LanternScene {
 
         if (this.focusedIndex !== -1) {
           card.mat.opacity += (0.12 - card.mat.opacity) * cardLerp;
-          card.slabMat.opacity += (0.1 - card.slabMat.opacity) * cardLerp;
-          card.borderMat.opacity += (0.08 - card.borderMat.opacity) * cardLerp;
+          card.slabMat.opacity = 0.0;
+          card.borderMat.opacity += (0.06 - card.borderMat.opacity) * cardLerp;
           card.haloMat.opacity += (0.0 - card.haloMat.opacity) * cardLerp;
-          card.sheenMat.opacity += (0.04 - card.sheenMat.opacity) * cardLerp;
+          card.sheenMat.opacity += (0.02 - card.sheenMat.opacity) * cardLerp;
         } else {
           const targetOp = 0.14 + 0.84 * frontCurve;
           const tint = 0.34 + 0.66 * frontCurve;
           card.mat.opacity += (targetOp - card.mat.opacity) * cardLerp;
           card.mat.color.lerp(new THREE.Color(tint, tint * (0.96 + 0.04 * depthT), tint * (0.95 + 0.05 * depthT)), cardLerp);
-          card.slabMat.opacity += ((0.12 + 0.84 * frontCurve) - card.slabMat.opacity) * cardLerp;
-          card.borderMat.opacity += ((0.08 + 0.64 * frontCurve) - card.borderMat.opacity) * cardLerp;
-          card.haloMat.opacity += (0.0 - card.haloMat.opacity) * cardLerp;
-          card.sheenMat.opacity += ((0.04 + 0.16 * frontCurve) - card.sheenMat.opacity) * cardLerp;
+          card.slabMat.opacity = 0.0;
+          card.borderMat.opacity += ((0.06 + 0.42 * frontCurve) - card.borderMat.opacity) * cardLerp;
+          card.haloMat.opacity += ((0.03 + 0.16 * frontCurve) - card.haloMat.opacity) * cardLerp;
+          card.sheenMat.opacity += ((0.03 + 0.12 * frontCurve) - card.sheenMat.opacity) * cardLerp;
         }
       }
     }
