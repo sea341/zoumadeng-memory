@@ -768,16 +768,22 @@ export class LanternScene {
     ];
 
     const origins = [
-      new THREE.Vector3(-9.5, 4.8, -16),
-      new THREE.Vector3(10.5, 5.2, -17),
-      new THREE.Vector3(-3.8, 6.2, -19),
-      new THREE.Vector3(4.6, 5.8, -18),
-      new THREE.Vector3(-12.2, 3.6, -15),
-      new THREE.Vector3(12.8, 3.8, -16),
+      new THREE.Vector3(-6.8, 3.6, -7.8),
+      new THREE.Vector3(7.6, 4.0, -8.5),
+      new THREE.Vector3(-2.6, 4.8, -9.8),
+      new THREE.Vector3(3.4, 4.6, -9.2),
+      new THREE.Vector3(-8.2, 2.5, -8.4),
+      new THREE.Vector3(9.0, 2.8, -8.8),
     ];
 
+    const fwSparkTex = createGlowSpriteTexture(
+      'rgba(255, 255, 255, 1.0)',
+      'rgba(255, 240, 200, 0.75)',
+      'rgba(255, 200, 120, 0.0)'
+    );
+
     for (let f = 0; f < 6; f++) {
-      const pCount = 190;
+      const pCount = 220;
       const pos = new Float32Array(pCount * 3);
       const col = new Float32Array(pCount * 3);
       const dirs = [];
@@ -785,9 +791,8 @@ export class LanternScene {
       for (let i = 0; i < pCount; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        // Double-ring burst: inner dense peony core + outer sweeping willow chrysanthemum
-        const isInner = i < 55;
-        const speed = isInner ? (0.85 + Math.random() * 0.75) : (2.1 + Math.random() * 1.9);
+        const isInner = i < 65;
+        const speed = isInner ? (0.9 + Math.random() * 0.8) : (2.2 + Math.random() * 1.9);
         dirs.push(new THREE.Vector3(
           Math.sin(phi) * Math.cos(theta) * speed,
           Math.cos(phi) * speed,
@@ -804,23 +809,42 @@ export class LanternScene {
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const mat = new THREE.PointsMaterial({
-        size: 0.165,
+        size: 0.48,
+        map: fwSparkTex,
         vertexColors: true,
         transparent: true,
         opacity: 0.0,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        fog: false,
       });
       const pts = new THREE.Points(geo, mat);
       this.scene.add(pts);
 
+      // Brief bright detonation flash sprite at burst center
+      const flashMat = new THREE.SpriteMaterial({
+        map: fwSparkTex,
+        color: palettes[f][0],
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      });
+      const flash = new THREE.Sprite(flashMat);
+      flash.position.copy(origins[f]);
+      flash.scale.set(2.4, 2.4, 1);
+      this.scene.add(flash);
+
       this.fireworks.push({
         pts,
         mat,
+        flash,
+        flashMat,
         dirs,
         origin: origins[f],
-        age: f * 1.15,
-        cycle: 6.8,
+        age: f * 0.95,
+        cycle: 5.4,
       });
     }
 
@@ -2420,7 +2444,7 @@ export class LanternScene {
     if (this.fireworks) {
       for (const fw of this.fireworks) {
         fw.age = (fw.age + dt) % fw.cycle;
-        const t = fw.age / 3.2; // lush 3.2s willow bloom + gentle droop
+        const t = fw.age / 3.4; // lush 3.4s willow bloom + graceful droop
         if (t <= 1.0) {
           const ease = 1.0 - Math.pow(1.0 - t, 3.2);
           const pAttr = fw.pts.geometry.attributes.position;
@@ -2429,15 +2453,24 @@ export class LanternScene {
             pAttr.setXYZ(
               i,
               fw.origin.x + d.x * ease,
-              fw.origin.y + d.y * ease - t * t * 1.65,
+              fw.origin.y + d.y * ease - t * t * 1.55,
               fw.origin.z + d.z * ease
             );
           }
           pAttr.needsUpdate = true;
-          const strobe = 0.8 + 0.2 * Math.sin(elapsed * 22.0 + fw.origin.x);
-          fw.mat.opacity = Math.sin(t * Math.PI) * 0.88 * strobe * (this.view === 'exterior' ? 1.0 : 0.25);
+          const strobe = 0.82 + 0.18 * Math.sin(elapsed * 24.0 + fw.origin.x);
+          const vis = this.view === 'exterior' ? 1.0 : 0.2;
+          fw.mat.opacity = Math.sin(t * Math.PI) * 0.96 * strobe * vis;
+          // Crisp flash right as firework detonates
+          if (fw.flashMat) {
+            const flashT = Math.max(0, 1.0 - t * 5.5);
+            fw.flashMat.opacity = flashT * flashT * 0.85 * vis;
+            const fs = 1.6 + (1.0 - flashT) * 2.6;
+            fw.flash.scale.set(fs, fs, 1);
+          }
         } else {
           fw.mat.opacity = 0.0;
+          if (fw.flashMat) fw.flashMat.opacity = 0.0;
         }
       }
     }
