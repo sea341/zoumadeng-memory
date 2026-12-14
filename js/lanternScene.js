@@ -478,9 +478,6 @@ export class LanternScene {
     this._buildDriftingPetals();
     this._buildDistantFireworks();
     this._buildLanternParticles();
-    this._buildLanternCraftMesh();
-    this._buildFestiveCharms();
-    this._buildLanternFiligree();
     this._buildCandleGlow();
     this._buildPhotoRing();
     this._buildStarlightCarriage();
@@ -969,7 +966,7 @@ export class LanternScene {
   }
 
   _buildLanternParticles() {
-    const COUNT = 18500;
+    const COUNT = 30000;
     const posLantern = new Float32Array(COUNT * 3);
     const posGalaxy = new Float32Array(COUNT * 3);
     const posMoon = new Float32Array(COUNT * 3);
@@ -978,18 +975,18 @@ export class LanternScene {
     const phases = new Float32Array(COUNT);
     const roles = new Float32Array(COUNT);
 
-    const cGold = new THREE.Color('#f0c87c');       // Champagne gold
-    const cWarmWhite = new THREE.Color('#fff6e5'); // Pearl ivory
-    const cAmber = new THREE.Color('#d97d42');     // Warm glazed amber
-    const cCinnabar = new THREE.Color('#dc4638');  // Imperial palace vermilion
-    const cJadeGold = new THREE.Color('#4bc4b6');  // Cloisonné celadon turquoise (景泰蓝石青)
-    const cSapphire = new THREE.Color('#6fa8f5');  // Starlight lapis blue (星河青蓝)
+    const cGold = new THREE.Color('#f5cf84');       // Champagne gold
+    const cWarmWhite = new THREE.Color('#fff9eb'); // Crisp diamond pearl
+    const cAmber = new THREE.Color('#e08b44');     // Warm glazed amber
+    const cCinnabar = new THREE.Color('#e84d3d');  // Imperial cinnabar ruby
+    const cJade = new THREE.Color('#56d6c6');      // Cloisonné celadon turquoise
+    const cSapphire = new THREE.Color('#78b4ff');  // Starlight lapis blue
     const cTemp = new THREE.Color();
 
     const skyLanternCenters = [];
-    for (let k = 0; k < 42; k++) {
-      const angle = (k / 42) * Math.PI * 2 + Math.random() * 0.5;
-      const radius = 3.2 + Math.random() * 7.6;
+    for (let k = 0; k < 48; k++) {
+      const angle = (k / 48) * Math.PI * 2 + Math.random() * 0.5;
+      const radius = 3.2 + Math.random() * 7.8;
       skyLanternCenters.push({
         x: Math.cos(angle) * radius,
         y: (Math.random() - 0.5) * 8.4,
@@ -999,6 +996,10 @@ export class LanternScene {
     }
 
     const sides = 6;
+    const rTopBody = 2.54;
+    const rBotBody = 2.08;
+    const yTopBody = 2.26;
+    const yBotBody = -1.94;
 
     for (let i = 0; i < COUNT; i++) {
       const i3 = i * 3;
@@ -1007,162 +1008,237 @@ export class LanternScene {
 
       let lx = 0, ly = 0, lz = 0;
       let role = 0;
-      let size = 0.088 + Math.random() * 0.1;
+      let size = 0.068 + Math.random() * 0.068;
 
-      if (u < 0.05) {
-        // Golden Lotus Crown & Hanging Silk Chain (宝顶金刹)
+      if (u < 0.055) {
+        // Exquisite Multi-Bead Golden Lotus Crown Finial (宝顶金刹)
         const t = Math.random();
         const a = Math.random() * Math.PI * 2;
-        const r = (1.0 - t) * 0.45 * Math.sin(t * Math.PI * 2.0) + 0.06;
-        lx = Math.cos(a) * Math.abs(r);
-        ly = 4.05 + t * 1.25;
-        lz = Math.sin(a) * Math.abs(r);
-        cTemp.copy(cWarmWhite).lerp(cGold, 0.45);
-        size = 0.11 + Math.random() * 0.08;
-      } else if (u < 0.16) {
-        // Upper Tier Royal Pavilion Eaves (上层小重檐)
+        const r = Math.abs(Math.sin(t * Math.PI * 2.5)) * (0.42 * (1.0 - t * 0.72)) + 0.03;
+        lx = Math.cos(a) * r;
+        ly = 4.25 + t * 1.3;
+        lz = Math.sin(a) * r;
+        cTemp.copy(cWarmWhite).lerp(cGold, 0.35);
+        size = 0.075 + Math.random() * 0.065;
+      } else if (u < 0.175) {
+        // Upper Pavilion Sweeping Hexagonal Eaves (上层重檐翘角)
         const side = Math.floor(Math.random() * sides);
         const a0 = (side / sides) * Math.PI * 2;
         const a1 = ((side + 1) / sides) * Math.PI * 2;
         const t = Math.random();
-        const r = 0.35 + (1.95 - 0.35) * Math.pow(t, 0.9);
-        const yCurve = 4.08 - 0.92 * Math.pow(t, 0.72) + Math.pow(t, 4.0) * 0.32;
-        if (Math.random() < 0.52) {
-          lx = Math.cos(a0) * r + (Math.random() - 0.5) * 0.05;
-          lz = Math.sin(a0) * r + (Math.random() - 0.5) * 0.05;
-          ly = yCurve;
-          cTemp.copy(cWarmWhite).lerp(cGold, 0.35);
-          size = 0.12 + Math.random() * 0.08;
-        } else {
-          const et = Math.random();
-          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * r;
-          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * r;
-          ly = yCurve - Math.sin(et * Math.PI) * 0.06 * t;
-          cTemp.copy(cGold).lerp(cAmber, 0.55);
-        }
-      } else if (u < 0.34) {
-        // Main Grand Sweeping Hexagonal Eaves (主层六角飞檐翘角)
-        const side = Math.floor(Math.random() * sides);
-        const a0 = (side / sides) * Math.PI * 2;
-        const a1 = ((side + 1) / sides) * Math.PI * 2;
-        const t = Math.random();
-        const r = 1.45 + (3.45 - 1.45) * Math.pow(t, 0.92);
-        const yCurve = 3.22 - 1.05 * Math.pow(t, 0.72) + Math.pow(t, 4.2) * 0.48;
-        if (Math.random() < 0.48) {
-          lx = Math.cos(a0) * r + (Math.random() - 0.5) * 0.06;
-          lz = Math.sin(a0) * r + (Math.random() - 0.5) * 0.06;
-          ly = yCurve;
-          cTemp.copy(cWarmWhite).lerp(cGold, 0.3);
-          size = 0.13 + Math.random() * 0.09;
-        } else {
-          const et = Math.random();
-          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * r;
-          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * r;
-          ly = yCurve - Math.sin(et * Math.PI) * 0.1 * t;
-          cTemp.copy(cGold).lerp(cAmber, Math.random() * 0.75);
-        }
-      } else if (u < 0.56) {
-        // Main Hexagonal Glazed Lantern Body + Ornate Lattice Collars
-        const side = Math.floor(Math.random() * sides);
-        const a0 = (side / sides) * Math.PI * 2;
-        const a1 = ((side + 1) / sides) * Math.PI * 2;
-        const y = -2.15 + Math.random() * 4.55;
-        const bodyR = 2.52 + Math.sin(((y + 2.15) / 4.55) * Math.PI) * 0.14;
+        const r = 0.32 + (2.12 - 0.32) * Math.pow(t, 0.92);
+        const yCurve = 4.32 - 0.94 * Math.pow(t, 0.72) + Math.pow(t, 4.1) * 0.4;
         const kind = Math.random();
-        if (kind < 0.35) {
-          lx = Math.cos(a0) * bodyR + (Math.random() - 0.5) * 0.05;
-          lz = Math.sin(a0) * bodyR + (Math.random() - 0.5) * 0.05;
-          ly = y;
-          cTemp.copy(cWarmWhite).lerp(cGold, 0.35);
-          size = 0.11 + Math.random() * 0.08;
-        } else if (kind < 0.62) {
-          // Intricate golden/cinnabar fretwork rings
-          const ringY = Math.random() < 0.5 ? 2.38 : -2.1;
+        if (kind < 0.56) {
+          // Crisp dense golden ridge beam
+          lx = Math.cos(a0) * r + (Math.random() - 0.5) * 0.025;
+          lz = Math.sin(a0) * r + (Math.random() - 0.5) * 0.025;
+          ly = yCurve + (Math.random() - 0.5) * 0.025;
+          cTemp.copy(cWarmWhite).lerp(cGold, 0.25);
+          size = 0.085 + Math.random() * 0.06;
+        } else if (kind < 0.75) {
+          // Sweeping eave outer rim
           const et = Math.random();
-          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * 2.58;
-          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * 2.58;
-          ly = ringY + Math.sin(et * Math.PI * 8.0) * 0.12;
-          cTemp.copy(cGold).lerp(cCinnabar, 0.35);
-          size = 0.095 + Math.random() * 0.07;
+          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * 2.12;
+          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * 2.12;
+          ly = 3.78 - Math.sin(et * Math.PI) * 0.14;
+          cTemp.copy(cGold).lerp(cWarmWhite, 0.45);
+          size = 0.08 + Math.random() * 0.05;
         } else {
+          // Delicate celadon-gold glazed roof tiles
           const et = Math.random();
-          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * (bodyR - 0.06);
-          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * (bodyR - 0.06);
-          ly = y;
-          // Rich cloisonné glaze blend: celadon turquoise + warm gold + ruby shimmer
-          cTemp.copy(Math.random() < 0.42 ? cJadeGold : cAmber).lerp(cGold, Math.random() * 0.65);
-          size = 0.065 + Math.random() * 0.06;
+          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * r;
+          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * r;
+          ly = yCurve - Math.sin(et * Math.PI) * 0.08 * t;
+          cTemp.copy(cJade).lerp(cGold, Math.random() * 0.55);
+          size = 0.055 + Math.random() * 0.045;
         }
-      } else if (u < 0.68) {
-        // Delicate jewel-like inner candle sparks (crisp, airy, zero overexposed blob)
+      } else if (u < 0.36) {
+        // Main Grand Sweeping Hexagonal Palace Eaves + Upper Clerestory (主层六角飞檐 + 上层小灯阁)
+        const side = Math.floor(Math.random() * sides);
+        const a0 = (side / sides) * Math.PI * 2;
+        const a1 = ((side + 1) / sides) * Math.PI * 2;
+        const t = Math.random();
+        const r = 1.44 + (3.58 - 1.44) * Math.pow(t, 0.92);
+        const yCurve = 3.22 - 1.08 * Math.pow(t, 0.72) + Math.pow(t, 4.1) * 0.55;
+        const kind = Math.random();
+        if (kind < 0.46) {
+          // Crisp golden corner ridge + jewel orb at tip
+          lx = Math.cos(a0) * r + (Math.random() - 0.5) * 0.03;
+          lz = Math.sin(a0) * r + (Math.random() - 0.5) * 0.03;
+          ly = yCurve + (Math.random() - 0.5) * 0.03;
+          cTemp.copy(cWarmWhite).lerp(cGold, 0.28);
+          size = t > 0.94 ? (0.18 + Math.random() * 0.1) : (0.09 + Math.random() * 0.06);
+        } else if (kind < 0.66) {
+          // Glowing upturned outer eave curve
+          const et = Math.random();
+          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * 3.58;
+          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * 3.58;
+          ly = 2.69 - Math.sin(et * Math.PI) * 0.24;
+          cTemp.copy(cGold).lerp(cWarmWhite, 0.4);
+          size = 0.085 + Math.random() * 0.055;
+        } else if (kind < 0.80) {
+          // Upper clerestory glowing ribs between the two eaves
+          const uy = 2.9 + Math.random() * 0.78;
+          const et = Math.random();
+          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * 1.48;
+          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * 1.48;
+          ly = uy;
+          cTemp.copy(cAmber).lerp(cGold, 0.6);
+          size = 0.065 + Math.random() * 0.045;
+        } else {
+          // Shimmering celadon-gold roof surface
+          const et = Math.random();
+          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * r;
+          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * r;
+          ly = yCurve - Math.sin(et * Math.PI) * 0.14 * t;
+          cTemp.copy(Math.random() < 0.5 ? cJade : cGold).lerp(cAmber, Math.random() * 0.45);
+          size = 0.055 + Math.random() * 0.05;
+        }
+      } else if (u < 0.60) {
+        // Tapered Royal Hexagonal Lantern Body: 6 Crisp Pillars + Moon-Window Lattice + Glowing Silk Mist
+        const side = Math.floor(Math.random() * sides);
+        const a0 = (side / sides) * Math.PI * 2;
+        const a1 = ((side + 1) / sides) * Math.PI * 2;
+        const yt = Math.random(); // 0 = bottom, 1 = top
+        const y = yBotBody + yt * (yTopBody - yBotBody);
+        const bodyR = rBotBody + yt * (rTopBody - rBotBody);
+        const kind = Math.random();
+
+        if (kind < 0.30) {
+          // Crisp tapered golden corner pillar
+          lx = Math.cos(a0) * bodyR + (Math.random() - 0.5) * 0.025;
+          lz = Math.sin(a0) * bodyR + (Math.random() - 0.5) * 0.025;
+          ly = y;
+          cTemp.copy(cWarmWhite).lerp(cGold, 0.3);
+          size = 0.088 + Math.random() * 0.055;
+        } else if (kind < 0.54) {
+          // Upper & lower carved Chinese fretwork frieze bands
+          const isTop = Math.random() < 0.5;
+          const ringY = isTop ? yTopBody : yBotBody;
+          const ringR = isTop ? rTopBody : rBotBody;
+          const et = Math.random();
+          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * ringR;
+          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * ringR;
+          ly = ringY + Math.sin(et * Math.PI * 10.0) * 0.12;
+          cTemp.copy(cGold).lerp(cCinnabar, 0.32);
+          size = 0.075 + Math.random() * 0.05;
+        } else if (kind < 0.72) {
+          // Glowing Moon-Window ring (月洞花窗) on each of the 6 facets!
+          const wa = Math.random() * Math.PI * 2;
+          const wr = 0.78;
+          const localU = 0.5 + Math.cos(wa) * 0.32;
+          const localY = (yBotBody + yTopBody) * 0.5 + Math.sin(wa) * wr;
+          const localYt = (localY - yBotBody) / (yTopBody - yBotBody);
+          const localR = rBotBody + localYt * (rTopBody - rBotBody);
+          lx = (Math.cos(a0) * (1 - localU) + Math.cos(a1) * localU) * localR;
+          lz = (Math.sin(a0) * (1 - localU) + Math.sin(a1) * localU) * localR;
+          ly = localY;
+          cTemp.copy(cGold).lerp(cWarmWhite, 0.45);
+          size = 0.07 + Math.random() * 0.045;
+        } else {
+          // Airy, jewel-like translucent silk dust (warm amber + subtle celadon)
+          const et = Math.random();
+          lx = (Math.cos(a0) * (1 - et) + Math.cos(a1) * et) * (bodyR - 0.04);
+          lz = (Math.sin(a0) * (1 - et) + Math.sin(a1) * et) * (bodyR - 0.04);
+          ly = y;
+          cTemp.copy(Math.random() < 0.35 ? cJade : cAmber).lerp(cGold, Math.random() * 0.6);
+          size = 0.05 + Math.random() * 0.045;
+        }
+      } else if (u < 0.69) {
+        // Delicate Inner Candlelight Core & Rising Golden Sparks
         role = 2;
         const t = Math.random();
         const a = Math.random() * Math.PI * 2;
-        const r = Math.pow(Math.random(), 1.8) * (0.42 * (1.0 - t * 0.45));
+        const r = Math.pow(Math.random(), 1.8) * (0.48 * (1.0 - t * 0.45));
         lx = Math.cos(a) * r;
-        ly = -1.2 + t * 2.6;
+        ly = -1.35 + t * 2.85;
         lz = Math.sin(a) * r;
-        cTemp.copy(cWarmWhite).lerp(cAmber, t * 0.8);
-        size = 0.055 + Math.random() * 0.075;
-      } else if (u < 0.76) {
-        // Two-Layer Lotus Pedestal (双层莲花底座)
+        cTemp.copy(cWarmWhite).lerp(cAmber, t * 0.75);
+        size = 0.065 + Math.random() * 0.085;
+      } else if (u < 0.78) {
+        // 12-Petal Blooming Lotus Pedestal Base (12 瓣流光莲花托座)
         const t = Math.random();
         const a = Math.random() * Math.PI * 2;
-        const petals = Math.abs(Math.sin(a * 6.0)) * 0.24 * (1.0 - t);
-        const r = 2.6 * (1.0 - t * 0.78) + petals;
+        const petalWave = Math.abs(Math.sin(a * 6.0)) * 0.36 * Math.sin(t * Math.PI);
+        const r = rBotBody * (1.0 - t * 0.82) + petalWave;
         lx = Math.cos(a) * r;
-        ly = -2.12 - t * 1.05;
+        ly = yBotBody - t * 1.15;
         lz = Math.sin(a) * r;
-        cTemp.copy(cGold).lerp(cCinnabar, 0.28);
-      } else if (u < 0.85) {
-        // 6 Corner Mini Pendant Lanterns + Hanging Tassels (六角小宫灯挂坠)
+        cTemp.copy(cGold).lerp(cCinnabar, 0.3 + t * 0.25);
+        size = 0.072 + Math.random() * 0.055;
+      } else if (u < 0.87) {
+        // 6 Corner Glowing Ruby Pendant Lanterns + Flowing Silk Tassels + 3 Luminous Tanghulu Charms!
         role = 1;
         const side = Math.floor(Math.random() * sides);
         const a0 = (side / sides) * Math.PI * 2;
         const t = Math.random();
-        const cx = Math.cos(a0) * 3.42;
-        const cz = Math.sin(a0) * 3.42;
-        if (t < 0.42) {
-          // Mini glowing pearl/lantern bead
+        const cx = Math.cos(a0) * 3.54;
+        const cz = Math.sin(a0) * 3.54;
+        if (side % 2 === 0 && t < 0.62) {
+          // Ethereal glowing 4-berry Tanghulu charm (流光冰糖葫芦挂饰!)
+          const berryIdx = Math.floor((t / 0.62) * 4);
+          const ba = Math.random() * Math.PI * 2;
+          const bphi = Math.acos(2 * Math.random() - 1);
+          const br = 0.135;
+          lx = cx + Math.sin(bphi) * Math.cos(ba) * br;
+          lz = cz + Math.sin(bphi) * Math.sin(ba) * br;
+          ly = 2.38 - berryIdx * 0.29 + Math.cos(bphi) * br;
+          cTemp.copy(cCinnabar).lerp(cWarmWhite, Math.random() < 0.22 ? 0.8 : 0.15);
+          size = 0.085 + Math.random() * 0.055;
+        } else if (t < 0.42) {
+          // Glowing ruby pearl lantern pendant
           const ba = Math.random() * Math.PI * 2;
           const bt = t / 0.42;
-          const br = 0.18 * Math.sin(bt * Math.PI);
+          const br = 0.2 * Math.sin(bt * Math.PI);
           lx = cx + Math.cos(ba) * br;
           lz = cz + Math.sin(ba) * br;
-          ly = 2.55 - bt * 0.48;
-          cTemp.copy(cWarmWhite).lerp(cAmber, 0.45);
-          size = 0.11 + Math.random() * 0.06;
+          ly = 2.52 - bt * 0.52;
+          cTemp.copy(cCinnabar).lerp(cGold, 0.35);
+          size = 0.09 + Math.random() * 0.06;
         } else {
-          // Flowing corner tassel
+          // Flowing corner cinnabar-gold tassel
           const tt = (t - 0.42) / 0.58;
-          lx = cx + (Math.random() - 0.5) * (0.04 + tt * 0.09);
-          lz = cz + (Math.random() - 0.5) * (0.04 + tt * 0.09);
-          ly = 2.05 - tt * 1.45;
-          cTemp.copy(cCinnabar).lerp(cGold, tt * 0.6);
+          lx = cx + (Math.random() - 0.5) * (0.03 + tt * 0.09);
+          lz = cz + (Math.random() - 0.5) * (0.03 + tt * 0.09);
+          ly = 1.98 - tt * 1.48;
+          cTemp.copy(cCinnabar).lerp(cGold, tt * 0.68);
+          size = 0.065 + Math.random() * 0.045;
         }
-      } else if (u < 0.92) {
-        // Grand Central Cinnabar-Gold Silk Tassel
+      } else if (u < 0.93) {
+        // Grand Central Jade Peace Knot + Cinnabar-Gold Silk Tassel
         role = 1;
         const t = Math.random();
         const a = Math.random() * Math.PI * 2;
-        const r = t < 0.18 ? 0.2 * Math.sin((t / 0.18) * Math.PI) : 0.05 + (t - 0.18) * 0.22;
-        lx = Math.cos(a) * r;
-        ly = -3.15 - t * 2.0;
-        lz = Math.sin(a) * r;
-        cTemp.copy(cCinnabar).lerp(cGold, t > 0.7 ? 0.85 : 0.25);
-        size = 0.1 + Math.random() * 0.07;
+        if (t < 0.22) {
+          // Glowing celadon jade peace ring (青玉平安扣)
+          const tr = 0.26 + (Math.random() - 0.5) * 0.06;
+          lx = Math.cos(a) * tr;
+          ly = -3.32 + Math.sin(a) * tr;
+          lz = (Math.random() - 0.5) * 0.06;
+          cTemp.copy(cJade).lerp(cWarmWhite, 0.35);
+          size = 0.085 + Math.random() * 0.05;
+        } else {
+          const tt = (t - 0.22) / 0.78;
+          const r = 0.04 + tt * 0.24;
+          lx = Math.cos(a) * r;
+          ly = -3.55 - tt * 1.65;
+          lz = Math.sin(a) * r;
+          cTemp.copy(cCinnabar).lerp(cGold, tt > 0.65 ? 0.85 : 0.28);
+          size = 0.075 + Math.random() * 0.05;
+        }
       } else {
-        // Dual Swirling Celestial Silk Ribbons (石青琉璃 + 香槟金双色飘带)
+        // Dual Swirling Celestial Silk Ribbons (石青琉璃 + 香槟金双色流光飘带)
         role = 4;
         const strand = i % 2 === 0 ? 0 : Math.PI;
         const t = Math.random();
         const angle = strand + t * Math.PI * 4.2;
-        const radius = 3.25 + Math.sin(t * Math.PI) * 1.15 + (Math.random() - 0.5) * 0.22;
+        const radius = 3.25 + Math.sin(t * Math.PI) * 1.15 + (Math.random() - 0.5) * 0.18;
         lx = Math.cos(angle) * radius;
-        ly = -3.4 + t * 7.6 + (Math.random() - 0.5) * 0.18;
+        ly = -3.4 + t * 7.8 + (Math.random() - 0.5) * 0.14;
         lz = Math.sin(angle) * radius;
-        cTemp.copy(i % 2 === 0 ? cGold : cJadeGold).lerp(i % 2 === 0 ? cWarmWhite : cSapphire, 0.35);
-        size = 0.095 + Math.random() * 0.095;
+        cTemp.copy(i % 2 === 0 ? cGold : cJade).lerp(i % 2 === 0 ? cWarmWhite : cSapphire, 0.35);
+        size = 0.08 + Math.random() * 0.085;
       }
 
       posLantern[i3] = lx;
@@ -1170,8 +1246,8 @@ export class LanternScene {
       posLantern[i3 + 2] = lz;
 
       // 2. KONGMING SKY LANTERN GALAXY
-      if (i < skyLanternCenters.length * 105) {
-        const kIdx = Math.floor(i / 105);
+      if (i < skyLanternCenters.length * 140) {
+        const kIdx = Math.floor(i / 140);
         const c = skyLanternCenters[kIdx];
         const lt = Math.random();
         const la = Math.random() * Math.PI * 2;
@@ -1182,10 +1258,10 @@ export class LanternScene {
         if (role === 0) role = 3;
       } else {
         const arm = (i % 3) * ((Math.PI * 2) / 3);
-        const dist = 1.6 + Math.pow(Math.random(), 0.72) * 10.6;
+        const dist = 1.6 + Math.pow(Math.random(), 0.72) * 11.2;
         const spiralA = arm + dist * 0.55 + (Math.random() - 0.5) * 1.4;
         posGalaxy[i3] = Math.cos(spiralA) * dist;
-        posGalaxy[i3 + 1] = (Math.random() - 0.5) * (7.2 - dist * 0.32);
+        posGalaxy[i3 + 1] = (Math.random() - 0.5) * (7.5 - dist * 0.3);
         posGalaxy[i3 + 2] = Math.sin(spiralA) * dist;
       }
 
@@ -1193,7 +1269,7 @@ export class LanternScene {
       if (u < 0.66) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const r = 2.75 + (Math.random() - 0.5) * 0.1;
+        const r = 2.75 + (Math.random() - 0.5) * 0.09;
         posMoon[i3] = r * Math.sin(phi) * Math.cos(theta);
         posMoon[i3 + 1] = r * Math.cos(phi);
         posMoon[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -2573,7 +2649,7 @@ export class LanternScene {
       }
     }
 
-    this.filigreeMat.opacity = 0.0;
+    if (this.filigreeMat) this.filigreeMat.opacity = 0.0;
     this.candleHalo.material.opacity =
       (0.22 + Math.sin(elapsed * 2.8) * 0.04) *
       this.weights.lantern *
