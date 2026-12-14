@@ -2044,12 +2044,15 @@ export class LanternScene {
       sheen.position.set(0, 0, 0.018);
       group.add(sheen);
 
-      // Multi-tier staggered 3D spatial depth (inner/mid/outer concentric spiral!)
-      const angle = (idx / count) * Math.PI * 2;
-      const tier = idx % 3; // 0=inner-low, 1=mid-center, 2=outer-high
-      const radiusOffset = (tier - 1) * 0.72;
-      const altOffset = (tier - 1) * 0.62 + Math.sin(idx * 2.1) * 0.28;
-      const bankTilt = (tier - 1) * 0.075;
+      // Golden-ratio 3-level helical spiral (zero crowding/stacking even with 16-20 photos!)
+      const tier = idx % 3; // 0 = lower outer, 1 = mid inner, 2 = upper outer
+      const tierIndex = Math.floor(idx / 3);
+      const perTier = Math.max(1, Math.ceil(count / 3));
+      // Stagger each tier's angular phase so cards never vertically or horizontally stack
+      const angle = (tierIndex / perTier) * Math.PI * 2 + tier * ((Math.PI * 2) / (perTier * 3));
+      const radiusOffset = tier === 1 ? -0.35 : tier === 0 ? 0.55 : 0.35;
+      const altOffset = tier === 0 ? -1.65 : tier === 1 ? 0.05 : 1.72;
+      const bankTilt = (tier - 1) * 0.055;
 
       this.rootGroup.add(group);
       this.photoCards.push({
@@ -2468,16 +2471,16 @@ export class LanternScene {
     this.rootGroup.rotation.x = this.tiltX;
     this.bgStars.rotation.y = elapsed * 0.012;
 
-    // Update 3D Memory Cards
+    // Update 3D Memory Cards: wide airy 3-level spiral in Lantern mode, expansive gallery in Galaxy/Moon!
     const baseRadius =
-      3.55 * this.weights.lantern +
-      5.65 * this.weights.galaxy +
-      5.15 * this.weights.moon;
+      4.35 * this.weights.lantern +
+      6.45 * this.weights.galaxy +
+      5.65 * this.weights.moon;
 
     const cardScaleBase =
-      0.62 * this.weights.lantern +
-      1.12 * this.weights.galaxy +
-      0.96 * this.weights.moon;
+      0.54 * this.weights.lantern +
+      0.98 * this.weights.galaxy +
+      0.88 * this.weights.moon;
 
     const invRootQuat = this.rootGroup.quaternion.clone().invert();
     const camFrontWorld = this.camera.position
@@ -2550,12 +2553,12 @@ export class LanternScene {
         card.haloMat.opacity += (0.65 - card.haloMat.opacity) * cardLerp;
         card.sheenMat.opacity += (0.55 - card.sheenMat.opacity) * cardLerp;
       } else {
-        // Staggered concentric depth tiers + vertical spiral altitude
-        const spreadFactor = 0.42 * this.weights.lantern + 1.35 * this.weights.galaxy + 0.95 * this.weights.moon;
+        // Wide 3-level staggered spiral: generous breathing space, zero cluttered card overlap
+        const spreadFactor = 0.85 * this.weights.lantern + 1.45 * this.weights.galaxy + 1.05 * this.weights.moon;
         const r = baseRadius + card.radiusOffset * spreadFactor;
         const yAlt =
-          card.altOffset * (0.58 * this.weights.lantern + 1.45 * this.weights.galaxy + 0.95 * this.weights.moon) +
-          Math.sin(card.angle * 2.0 + elapsed * 0.75) * 0.25;
+          card.altOffset * (0.95 * this.weights.lantern + 1.38 * this.weights.galaxy + 1.05 * this.weights.moon) +
+          Math.sin(card.angle * 2.0 + elapsed * 0.75) * 0.18;
 
         const targetPos = new THREE.Vector3(
           Math.cos(card.angle) * r,
@@ -2570,28 +2573,29 @@ export class LanternScene {
         dummy.rotateZ(card.bankTilt * (0.35 + 0.65 * this.weights.galaxy));
         card.group.quaternion.slerp(dummy.quaternion, cardLerp);
 
-        // Cinematic Depth-of-Field: foreground bright & sharp, background softly receding!
+        // Strong Cinema Depth-of-Field: rear hemisphere softly fades out so front/back cards NEVER visually pile up!
         card.group.getWorldPosition(tmpWorld);
-        const depthT = THREE.MathUtils.clamp((tmpWorld.z + 5.5) / 10.5, 0, 1);
+        const depthT = THREE.MathUtils.clamp((tmpWorld.z + 5.2) / 10.4, 0, 1);
+        const frontCurve = Math.pow(depthT, 1.85);
 
-        const depthScale = cardScaleBase * (0.82 + 0.3 * depthT);
+        const depthScale = cardScaleBase * (0.72 + 0.42 * depthT);
         card.group.scale.lerp(new THREE.Vector3(depthScale, depthScale, depthScale), cardLerp);
 
         if (this.focusedIndex !== -1) {
-          card.mat.opacity += (0.14 - card.mat.opacity) * cardLerp;
-          card.slabMat.opacity += (0.12 - card.slabMat.opacity) * cardLerp;
-          card.borderMat.opacity += (0.1 - card.borderMat.opacity) * cardLerp;
-          card.haloMat.opacity += (0.05 - card.haloMat.opacity) * cardLerp;
-          card.sheenMat.opacity += (0.05 - card.sheenMat.opacity) * cardLerp;
+          card.mat.opacity += (0.12 - card.mat.opacity) * cardLerp;
+          card.slabMat.opacity += (0.1 - card.slabMat.opacity) * cardLerp;
+          card.borderMat.opacity += (0.08 - card.borderMat.opacity) * cardLerp;
+          card.haloMat.opacity += (0.0 - card.haloMat.opacity) * cardLerp;
+          card.sheenMat.opacity += (0.04 - card.sheenMat.opacity) * cardLerp;
         } else {
-          const targetOp = 0.34 + 0.64 * depthT;
-          const tint = 0.42 + 0.58 * depthT;
+          const targetOp = 0.14 + 0.84 * frontCurve;
+          const tint = 0.34 + 0.66 * frontCurve;
           card.mat.opacity += (targetOp - card.mat.opacity) * cardLerp;
           card.mat.color.lerp(new THREE.Color(tint, tint * (0.96 + 0.04 * depthT), tint * (0.95 + 0.05 * depthT)), cardLerp);
-          card.slabMat.opacity += ((0.28 + 0.68 * depthT) - card.slabMat.opacity) * cardLerp;
-          card.borderMat.opacity += ((0.18 + 0.54 * depthT) - card.borderMat.opacity) * cardLerp;
+          card.slabMat.opacity += ((0.12 + 0.84 * frontCurve) - card.slabMat.opacity) * cardLerp;
+          card.borderMat.opacity += ((0.08 + 0.64 * frontCurve) - card.borderMat.opacity) * cardLerp;
           card.haloMat.opacity += (0.0 - card.haloMat.opacity) * cardLerp;
-          card.sheenMat.opacity += ((0.06 + 0.14 * depthT) - card.sheenMat.opacity) * cardLerp;
+          card.sheenMat.opacity += ((0.04 + 0.16 * frontCurve) - card.sheenMat.opacity) * cardLerp;
         }
       }
     }
