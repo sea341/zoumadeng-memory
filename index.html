@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>千里走马灯 · 琉璃宫灯与岁末祝福马车</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- Fullscreen 3D Canvas -->
+  <div id="canvas-container"></div>
+  <div class="vignette-overlay"></div>
+
+  <!-- Top-Left Poetic Title -->
+  <header class="hero-header" id="hero-header">
+    <div class="eyebrow">
+      <span class="hairline"></span>
+      <span>岁岁灯火 · 丁未新岁</span>
+    </div>
+    <h1 id="hero-title" contenteditable="true" spellcheck="false" title="点击可自定义文案">把一年的光阴，<br />藏进一盏走马灯。</h1>
+    <p class="subtitle">握拳聚灯 · 比1登马车 · 比2明月 · 比3静赏画廊 · 张手星海</p>
+  </header>
+
+  <!-- Top-Right Status Pill -->
+  <div class="status-pill" id="gesture-status">
+    <span class="status-dot"></span>
+    <span id="gesture-text">鼠标 / 触控已就绪</span>
+  </div>
+
+  <!-- Floating 3D Label Above the Starlight Carriage -->
+  <button class="carriage-badge" id="carriage-badge" title="进入岁末祝福马车">
+    <span class="carriage-badge-glow"></span>
+    <span class="carriage-badge-title">✨ 岁末祝福马车 · 点击进入</span>
+    <span class="carriage-badge-sub" id="carriage-badge-sub">已封存 0 封好友祝福 · 1月1日启封</span>
+  </button>
+
+  <!-- Photo Inspection Caption -->
+  <div class="memory-caption" id="memory-caption">
+    <div class="caption-badge" id="caption-fortune">上上签 · 岁岁常安</div>
+    <h2 id="caption-title">岁朝 · 初雪</h2>
+    <p id="caption-desc">旧岁已展千重锦，新年再进百尺竿。</p>
+    <span class="caption-hint">松开捏合或点击空白处放回灯影</span>
+  </div>
+
+  <!-- Bottom Control Dock -->
+  <nav class="control-dock" id="control-dock" aria-label="交互控制栏">
+    <div class="mode-group">
+      <button class="mode-btn active" data-mode="lantern" title="快捷键 1 / 握拳">
+        <span class="mode-icon">🏮</span>
+        <span>重檐宫灯</span>
+      </button>
+      <button class="mode-btn" data-mode="galaxy" title="快捷键 2 / 五指张开">
+        <span class="mode-icon">✨</span>
+        <span>孔明星海</span>
+      </button>
+      <button class="mode-btn" data-mode="moon" title="快捷键 3 / 剪刀手">
+        <span class="mode-icon">🌕</span>
+        <span>桂影明月</span>
+      </button>
+      <button class="mode-btn" id="btn-enter-gallery" title="进入独立照片检视空间，逐张静赏（快捷键 G）">
+        <span class="mode-icon">🖼</span>
+        <span>逐张静赏</span>
+      </button>
+      <button class="mode-btn carriage-trigger" id="btn-enter-carriage" title="步入鎏金马车查看好友祝福盲盒">
+        <span class="mode-icon">🎠</span>
+        <span>祝福马车</span>
+      </button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="action-group">
+      <button class="icon-btn" id="btn-camera" title="开启/关闭摄像头手势互动">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M23 7l-7 5 7 5V7z"></path>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+        <span>手势追踪</span>
+      </button>
+
+      <button class="icon-btn highlight-gold" id="btn-album" title="自由添加、编辑或删除走马灯照片">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        <span>添加照片</span>
+      </button>
+
+      <button class="icon-btn" id="btn-bgm" title="上传背景音乐（右键可更换）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+        <span id="bgm-label">配乐</span>
+      </button>
+
+      <button class="icon-btn compact" id="btn-fullscreen" title="全屏沉浸模式">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =================================================================== -->
+  <!-- Slim Floating HUD Inside the 3D Carriage (3D envelopes float freely!)-->
+  <!-- =================================================================== -->
+  <section class="carriage-hud" id="carriage-interior" aria-hidden="true">
+    <div class="carriage-hud-top">
+      <div class="carriage-hud-left">
+        <span class="carriage-hud-title">🎠 岁末鎏金马车 · 车厢内</span>
+        <span class="countdown-line" id="countdown-text">🔒 1 月 1 日 00:00 自动启封</span>
+      </div>
+      <div class="carriage-hud-right">
+        <input type="text" id="share-url-input" readonly hidden />
+        <button class="gold-btn" id="btn-copy-link" title="复制链接发朋友圈让好友写祝福">复制朋友圈投递链接</button>
+        <button class="outline-btn" id="btn-exit-carriage">← 走出马车</button>
+      </div>
+    </div>
+    <div class="carriage-hud-bottom">
+      点击空中悬浮的火漆信封即可查看 · 好友真实祝福加密锁至 1 月 1 日 00:00 · 握拳或张手可走出马车
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- Dedicated Quiet 3D Photo Gallery HUD (独立逐张检视空间)              -->
+  <!-- =================================================================== -->
+  <section class="gallery-hud" id="gallery-hud" aria-hidden="true">
+    <div class="carriage-hud-top">
+      <div class="carriage-hud-left">
+        <span class="carriage-hud-title">🖼 静赏画廊 · 独立照片检视空间</span>
+        <span class="countdown-line" id="gallery-counter">第 1 / 8 张 · 滚轮 / 方向键 / 左右挥手切图</span>
+      </div>
+      <div class="carriage-hud-right">
+        <button class="gold-btn" id="btn-gallery-add">+ 添加照片</button>
+        <button class="outline-btn" id="btn-exit-gallery">← 返回宫灯</button>
+      </div>
+    </div>
+
+    <button class="gallery-nav prev" id="btn-gal-prev" title="上一张 (←)">‹</button>
+    <button class="gallery-nav next" id="btn-gal-next" title="下一张 (→)">›</button>
+
+    <div class="gallery-caption-bar">
+      <div class="gal-title" id="gal-title">岁朝 · 初雪</div>
+      <div class="gal-desc" id="gal-desc">旧岁千重雪，新朝万点春。</div>
+    </div>
+  </section>
+
+  <!-- Letter Reading Modal (Unlocked Jan 1 or Sample Card) -->
+  <div class="letter-modal" id="letter-modal" aria-hidden="true">
+    <div class="letter-sheet">
+      <div class="letter-seal" id="letter-seal">启</div>
+      <div class="letter-from" id="letter-from">来自：好友</div>
+      <div class="letter-body" id="letter-body"></div>
+      <div class="letter-time" id="letter-time"></div>
+      <button class="outline-btn" id="btn-close-letter">收起信笺</button>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- Free Album Manager Drawer (随时追加 / 删除 / 编辑走马灯照片)          -->
+  <!-- =================================================================== -->
+  <aside class="album-drawer" id="album-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h3>走马灯相册管理</h3>
+        <p>可随时追加、删减或编辑每张回忆的标题，自动保存不丢失</p>
+      </div>
+      <button class="icon-close" id="btn-close-album" title="关闭">✕</button>
+    </div>
+
+    <div class="upload-dropzone" id="upload-dropzone">
+      <p><strong>+ 点击选择照片</strong> 或直接将多张图片拖到这里</p>
+      <span>支持 JPG / PNG / WebP，单次可多选，随时追加</span>
+    </div>
+
+    <div class="album-list" id="album-list"></div>
+
+    <div class="drawer-foot">
+      <button class="outline-btn danger" id="btn-reset-album">恢复默认国风画作</button>
+      <span class="album-count" id="album-count">共 8 张</span>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right PiP Webcam Window -->
+  <aside class="pip-camera" id="pip-camera" aria-hidden="true">
+    <video id="webcam-video" playsinline muted></video>
+    <canvas id="hand-canvas"></canvas>
+    <button class="pip-switch-btn" id="btn-switch-cam" title="切换摄像头设备">切换镜头</button>
+    <div class="pip-label" id="pip-label">等待手势...</div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Hidden Inputs -->
+  <input type="file" id="input-photos" accept="image/*" multiple hidden />
+  <input type="file" id="input-bgm" accept="audio/*" hidden />
+  <audio id="bgm-audio" loop></audio>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "zoumadeng-memory",
+  "version": "1.0.0",
+  "description": "千里走马灯 · 3D 琉璃宫灯记忆盒与岁末加密祝福马车（Three.js + MediaPipe 手势互动）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "threejs",
+    "mediapipe",
+    "hand-tracking",
+    "chinese-new-year",
+    "webgl",
+    "time-capsule"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,9 @@
+# Protect private encryption key and friends' sealed wishes
+data/.seal.key
+data/wishes.json
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
