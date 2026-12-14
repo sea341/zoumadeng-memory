@@ -2044,15 +2044,16 @@ export class LanternScene {
       sheen.position.set(0, 0, 0.018);
       group.add(sheen);
 
-      // Golden-ratio 3-level helical spiral (zero crowding/stacking even with 16-20 photos!)
-      const tier = idx % 3; // 0 = lower outer, 1 = mid inner, 2 = upper outer
-      const tierIndex = Math.floor(idx / 3);
-      const perTier = Math.max(1, Math.ceil(count / 3));
-      // Stagger each tier's angular phase so cards never vertically or horizontally stack
-      const angle = (tierIndex / perTier) * Math.PI * 2 + tier * ((Math.PI * 2) / (perTier * 3));
-      const radiusOffset = tier === 1 ? -0.35 : tier === 0 ? 0.55 : 0.35;
-      const altOffset = tier === 0 ? -1.65 : tier === 1 ? 0.05 : 1.72;
-      const bankTilt = (tier - 1) * 0.055;
+      // Adaptive multi-level helical spiral (3 tiers for <=24 photos, 5 tiers for up to 60 photos!)
+      const tierCount = count > 24 ? 5 : 3;
+      const tier = idx % tierCount;
+      const tierIndex = Math.floor(idx / tierCount);
+      const perTier = Math.max(1, Math.ceil(count / tierCount));
+      const angle = (tierIndex / perTier) * Math.PI * 2 + tier * ((Math.PI * 2) / (perTier * tierCount));
+      const normTier = (tier / (tierCount - 1)) * 2 - 1; // -1 to +1
+      const radiusOffset = (tier % 2 === 0 ? 0.55 : -0.35) + Math.abs(normTier) * 0.25;
+      const altOffset = normTier * (tierCount === 5 ? 2.35 : 1.72);
+      const bankTilt = normTier * 0.055;
 
       this.rootGroup.add(group);
       this.photoCards.push({

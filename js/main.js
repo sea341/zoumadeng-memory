@@ -69,6 +69,38 @@ function loadImageFromDataUrl(dataUrl) {
   });
 }
 
+/**
+ * Compress large phone/DSLR images to crisp 960px JPEG so 60+ photos load fast & never lag WebGL
+ */
+function compressImageFile(file, maxDim = 960) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressedUrl = canvas.toDataURL('image/jpeg', 0.86);
+        resolve(compressedUrl);
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 // =========================================================================
 // DOM Elements
 // =========================================================================
@@ -323,16 +355,13 @@ async function appendPhotoFiles(fileList) {
     albumItems = [];
   }
 
+  let addedCount = 0;
   for (const file of files) {
-    if (albumItems.length >= 20) {
-      showToast('最多支持 20 张照片环绕走马灯');
+    if (albumItems.length >= 60) {
+      showToast('最多支持 60 张照片环绕走马灯');
       break;
     }
-    const dataUrl = await new Promise((res) => {
-      const reader = new FileReader();
-      reader.onload = () => res(reader.result);
-      reader.readAsDataURL(file);
-    });
+    const dataUrl = await compressImageFile(file, 960);
     const customImage = await loadImageFromDataUrl(dataUrl);
     const cleanName = file.name.replace(/\.[^.]+$/, '');
     albumItems.push({
@@ -343,10 +372,11 @@ async function appendPhotoFiles(fileList) {
       dataUrl,
       customImage,
     });
+    addedCount++;
   }
 
   syncAlbumToScene();
-  showToast(`已添加 ${files.length} 张照片到走马灯`);
+  if (addedCount > 0) showToast(`已添加 ${addedCount} 张照片到走马灯（当前共 ${albumItems.length} 张）`);
 }
 
 btnAlbum.addEventListener('click', () => {
