@@ -342,6 +342,7 @@ const PARTICLE_VERTEX_SHADER = /* glsl */ `
   uniform float uWGalaxy;
   uniform float uWMoon;
   uniform float uDimFactor;
+  uniform float uBurst;
 
   attribute vec3 aPosLantern;
   attribute vec3 aPosGalaxy;
@@ -357,13 +358,17 @@ const PARTICLE_VERTEX_SHADER = /* glsl */ `
   void main() {
     vec3 pos = aPosLantern * uWLantern + aPosGalaxy * uWGalaxy + aPosMoon * uWMoon;
 
-    // Dramatic spiral swirl during morph transitions
+    // Dramatic supernova-style radial explosion + spiral vortex on scatter!
     float transitionAmt = 1.0 - max(uWLantern, max(uWGalaxy, uWMoon));
-    float swirlAngle = transitionAmt * 2.8 * (0.6 + 0.4 * sin(aPhase * 3.1));
+    float burstWave = uBurst * (0.65 + 0.35 * sin(aPhase * 18.0));
+    vec3 radialDir = normalize(pos + vec3(0.001, 0.001, 0.001));
+    pos += radialDir * burstWave * (2.6 + fract(aPhase * 9.7) * 3.8);
+
+    float swirlAngle = (transitionAmt * 3.4 + uBurst * 1.8) * (0.65 + 0.35 * sin(aPhase * 3.7));
     float cs = cos(swirlAngle);
     float sn = sin(swirlAngle);
     pos.xz = mat2(cs, -sn, sn, cs) * pos.xz;
-    pos.y += sin(aPhase * 6.283 + uTime * 2.2) * transitionAmt * 0.78;
+    pos.y += sin(aPhase * 6.283 + uTime * 2.8) * (transitionAmt * 0.95 + uBurst * 1.1);
 
     if (aRole > 0.5 && aRole < 1.5 && uWLantern > 0.1) {
       // Swaying palace tassels & corner pendants
@@ -398,12 +403,15 @@ const PARTICLE_VERTEX_SHADER = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float twinkle = 0.65 + 0.35 * sin(uTime * (2.0 + fract(aPhase * 7.3) * 2.8) + aPhase * 25.0);
-    float depthScale = 215.0 / max(1.5, -mvPosition.z);
-    gl_PointSize = clamp(aSize * uPixelRatio * depthScale * (0.85 + 0.22 * twinkle), 1.2, 34.0);
+    float twinkle = 0.62 + 0.38 * sin(uTime * (2.2 + fract(aPhase * 7.3) * 3.2) + aPhase * 25.0);
+    float burstSizeBoost = 1.0 + uBurst * (0.95 + 0.75 * fract(aPhase * 5.3));
+    float depthScale = 230.0 / max(1.5, -mvPosition.z);
+    gl_PointSize = clamp(aSize * uPixelRatio * depthScale * (0.85 + 0.24 * twinkle) * burstSizeBoost, 1.4, 42.0);
 
-    vColor = aColor;
-    vAlpha = twinkle * (1.0 - uDimFactor * 0.62);
+    // Brilliant pearl-gold & celadon diamond shimmer during explosion
+    vec3 burstTint = mix(vec3(1.0, 0.92, 0.68), vec3(0.55, 0.94, 1.0), fract(aPhase * 11.3));
+    vColor = mix(aColor, burstTint, uBurst * 0.65);
+    vAlpha = min(1.0, (twinkle + uBurst * 0.45)) * (1.0 - uDimFactor * 0.62);
   }
 `;
 
@@ -444,6 +452,7 @@ export class LanternScene {
     this.focusedIndex = -1;
     this.galleryIndex = 0;
     this.dimFactor = 0;
+    this.burstEnergy = 0;
     this.carriageHovered = false;
 
     this.memories = DEFAULT_MEMORIES.map((m) => ({ ...m }));
@@ -744,17 +753,31 @@ export class LanternScene {
   }
 
   /**
-   * Delicate Distant Silk Fireworks blooming softly in the far night sky (远景高雅丝绸烟花)
+   * Grand Imperial New Year Fireworks Show (6 multi-stage chrysanthemum & golden willow bursts!)
+   * + 3D Shockwave Halo Ring for dazzling particle explosions
    */
   _buildDistantFireworks() {
     this.fireworks = [];
     const palettes = [
-      [new THREE.Color('#ffd88a'), new THREE.Color('#f06b59')],
-      [new THREE.Color('#6fe3d6'), new THREE.Color('#a6c8ff')],
+      [new THREE.Color('#ffe08c'), new THREE.Color('#ff5f4d'), new THREE.Color('#fff7df')], // 鎏金朱砂
+      [new THREE.Color('#63ebd9'), new THREE.Color('#80b8ff'), new THREE.Color('#e8fbff')], // 石青琉璃
+      [new THREE.Color('#ff9eb8'), new THREE.Color('#ffd480'), new THREE.Color('#fff0f5')], // 绯红寒梅
+      [new THREE.Color('#c89eff'), new THREE.Color('#6ee8d8'), new THREE.Color('#fff5ff')], // 紫霞星河
+      [new THREE.Color('#ffd36b'), new THREE.Color('#ff8c42'), new THREE.Color('#fff8d6')], // 炽金打铁花
+      [new THREE.Color('#78d8ff'), new THREE.Color('#ff7ea5'), new THREE.Color('#ffffff')], // 幻彩银花
     ];
 
-    for (let f = 0; f < 2; f++) {
-      const pCount = 120;
+    const origins = [
+      new THREE.Vector3(-9.5, 4.8, -16),
+      new THREE.Vector3(10.5, 5.2, -17),
+      new THREE.Vector3(-3.8, 6.2, -19),
+      new THREE.Vector3(4.6, 5.8, -18),
+      new THREE.Vector3(-12.2, 3.6, -15),
+      new THREE.Vector3(12.8, 3.8, -16),
+    ];
+
+    for (let f = 0; f < 6; f++) {
+      const pCount = 190;
       const pos = new Float32Array(pCount * 3);
       const col = new Float32Array(pCount * 3);
       const dirs = [];
@@ -762,13 +785,16 @@ export class LanternScene {
       for (let i = 0; i < pCount; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        const speed = 1.6 + Math.random() * 1.8;
+        // Double-ring burst: inner dense peony core + outer sweeping willow chrysanthemum
+        const isInner = i < 55;
+        const speed = isInner ? (0.85 + Math.random() * 0.75) : (2.1 + Math.random() * 1.9);
         dirs.push(new THREE.Vector3(
           Math.sin(phi) * Math.cos(theta) * speed,
           Math.cos(phi) * speed,
           Math.sin(phi) * Math.sin(theta) * speed
         ));
-        const c = palettes[f][i % 2];
+        const pal = palettes[f];
+        const c = isInner ? pal[2] : pal[i % 2];
         col[i * 3] = c.r;
         col[i * 3 + 1] = c.g;
         col[i * 3 + 2] = c.b;
@@ -778,7 +804,7 @@ export class LanternScene {
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const mat = new THREE.PointsMaterial({
-        size: 0.14,
+        size: 0.165,
         vertexColors: true,
         transparent: true,
         opacity: 0.0,
@@ -792,11 +818,25 @@ export class LanternScene {
         pts,
         mat,
         dirs,
-        origin: new THREE.Vector3(f === 0 ? -7.5 : 8.5, 4.2 + f * 0.8, -14),
-        age: f * 3.2,
-        cycle: 6.4,
+        origin: origins[f],
+        age: f * 1.15,
+        cycle: 6.8,
       });
     }
+
+    // Expanding Golden Energy Shockwave Ring triggered on starlight explosion!
+    const ringGeo = new THREE.RingGeometry(0.85, 1.0, 64);
+    this.shockwaveMat = new THREE.MeshBasicMaterial({
+      color: 0xffe49e,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.shockwaveRing = new THREE.Mesh(ringGeo, this.shockwaveMat);
+    this.shockwaveRing.position.set(-1.05, 0.15, 0);
+    this.scene.add(this.shockwaveRing);
   }
 
   /**
@@ -1175,6 +1215,7 @@ export class LanternScene {
       uWGalaxy: { value: 0.0 },
       uWMoon: { value: 0.0 },
       uDimFactor: { value: 0.0 },
+      uBurst: { value: 0.0 },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -2160,12 +2201,15 @@ export class LanternScene {
     if (!['lantern', 'galaxy', 'moon'].includes(mode)) return;
     if (this.view !== 'exterior') this.exitSpecialView();
     if (this.mode === mode) return;
+    const prevMode = this.mode;
     this.mode = mode;
     this.targetWeights = {
       lantern: mode === 'lantern' ? 1 : 0,
       galaxy: mode === 'galaxy' ? 1 : 0,
       moon: mode === 'moon' ? 1 : 0,
     };
+    // Trigger dazzling radial starlight explosion & shockwave when scattering or switching shapes!
+    this.burstEnergy = mode === 'galaxy' ? 1.0 : (prevMode === 'galaxy' ? 0.55 : 0.72);
     this.callbacks.onModeChange?.(mode);
   }
 
@@ -2376,25 +2420,39 @@ export class LanternScene {
     if (this.fireworks) {
       for (const fw of this.fireworks) {
         fw.age = (fw.age + dt) % fw.cycle;
-        const t = fw.age / 2.8; // active bloom for 2.8s, pause for rest of cycle
+        const t = fw.age / 3.2; // lush 3.2s willow bloom + gentle droop
         if (t <= 1.0) {
-          const ease = 1.0 - Math.pow(1.0 - t, 3.0);
+          const ease = 1.0 - Math.pow(1.0 - t, 3.2);
           const pAttr = fw.pts.geometry.attributes.position;
           for (let i = 0; i < fw.dirs.length; i++) {
             const d = fw.dirs[i];
             pAttr.setXYZ(
               i,
               fw.origin.x + d.x * ease,
-              fw.origin.y + d.y * ease - t * t * 1.15,
+              fw.origin.y + d.y * ease - t * t * 1.65,
               fw.origin.z + d.z * ease
             );
           }
           pAttr.needsUpdate = true;
-          fw.mat.opacity = Math.sin(t * Math.PI) * 0.72 * (this.view === 'exterior' ? 1.0 : 0.25);
+          const strobe = 0.8 + 0.2 * Math.sin(elapsed * 22.0 + fw.origin.x);
+          fw.mat.opacity = Math.sin(t * Math.PI) * 0.88 * strobe * (this.view === 'exterior' ? 1.0 : 0.25);
         } else {
           fw.mat.opacity = 0.0;
         }
       }
+    }
+
+    // Decay radial explosion burst & animate golden shockwave halo ring
+    if (this.burstEnergy > 0.001) {
+      this.burstEnergy *= Math.exp(-2.1 * dt);
+      if (this.burstEnergy < 0.002) this.burstEnergy = 0;
+    }
+    this.particleUniforms.uBurst.value = this.burstEnergy;
+    if (this.shockwaveRing) {
+      const expand = 1.0 + (1.0 - this.burstEnergy) * 11.5;
+      this.shockwaveRing.scale.set(expand, expand, 1);
+      this.shockwaveRing.lookAt(this.camera.position);
+      this.shockwaveMat.opacity = this.burstEnergy * 0.42;
     }
 
     if (this.kois) {
