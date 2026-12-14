@@ -1238,80 +1238,78 @@ export class LanternScene {
           float pulse = 0.92 + 0.08 * sin(uTime * 2.6);
           float coreGlow = exp(-dot(c * vec2(0.85, 0.7), c * vec2(0.85, 0.7)) * 2.2) * pulse;
 
-          // Delicate Chinese Lattice Frame & Corner Fretwork (中式宫灯窗格雕花)
-          float outerBorder = step(0.88, max(c.x, c.y));
-          float innerBorder = step(0.76, max(c.x, c.y)) * (1.0 - step(0.81, max(c.x, c.y)));
-          // Subtle diagonal diamond silk lattice in upper/lower bands
-          float bandMask = step(0.62, c.y) * (1.0 - outerBorder);
-          float diag = abs(fract((fUv.x * 4.0 + fUv.y * 4.0)) - 0.5) + abs(fract((fUv.x * 4.0 - fUv.y * 4.0)) - 0.5);
-          float lattice = bandMask * smoothstep(0.16, 0.08, abs(diag - 0.5));
+          // Delicate Chinese Palace Moon-Window & Lattice Fretwork (故宫月洞花窗 + 菱花窗棂)
+          float outerBorder = step(0.89, max(c.x, c.y));
+          float innerBorder = step(0.79, max(c.x, c.y)) * (1.0 - step(0.83, max(c.x, c.y)));
+          // Subtle diagonal diamond silk lattice in upper/lower frieze bands
+          float bandMask = step(0.66, c.y) * (1.0 - outerBorder);
+          float diag = abs(fract((fUv.x * 5.0 + fUv.y * 5.0)) - 0.5) + abs(fract((fUv.x * 5.0 - fUv.y * 5.0)) - 0.5);
+          float lattice = bandMask * smoothstep(0.15, 0.07, abs(diag - 0.5));
+          // Circular moon-window hairline ring in center of each silk panel
+          float rCenter = length((fUv - vec2(0.5, 0.5)) * vec2(1.0, 1.38));
+          float moonRing = smoothstep(0.025, 0.008, abs(rCenter - 0.34));
 
           // Fresnel glass rim sheen
           float fresnel = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPos))), 2.2);
 
-          // Rich, restrained amber-crimson silk (zero white-out overexposure!)
-          vec3 silkWarm = vec3(0.62, 0.34, 0.14);
-          vec3 silkDeep = vec3(0.18, 0.06, 0.08);
-          vec3 jadeTint = vec3(0.10, 0.32, 0.34);
-          vec3 goldFrame = vec3(0.72, 0.54, 0.26);
+          // Rich, warm imperial amber-crimson silk with subtle jade glaze rim
+          vec3 silkWarm = vec3(0.68, 0.38, 0.16);
+          vec3 silkDeep = vec3(0.20, 0.07, 0.09);
+          vec3 jadeTint = vec3(0.12, 0.36, 0.38);
+          vec3 goldFrame = vec3(0.82, 0.62, 0.30);
 
           vec3 col = mix(silkDeep, silkWarm, coreGlow);
-          col = mix(col, jadeTint, fresnel * 0.38);
-          col = mix(col, goldFrame, clamp(outerBorder * 0.82 + innerBorder * 0.45 + lattice * 0.38, 0.0, 1.0));
-          col += goldFrame * fresnel * 0.22;
+          col = mix(col, jadeTint, fresnel * 0.36);
+          float goldMask = clamp(outerBorder * 0.85 + innerBorder * 0.5 + lattice * 0.42 + moonRing * 0.55, 0.0, 1.0);
+          col = mix(col, goldFrame, goldMask);
+          col += goldFrame * fresnel * 0.24;
 
-          float alpha = (0.22 + coreGlow * 0.18 + outerBorder * 0.42 + innerBorder * 0.18 + lattice * 0.2 + fresnel * 0.2) * uAlpha;
+          float alpha = (0.24 + coreGlow * 0.18 + outerBorder * 0.45 + innerBorder * 0.2 + lattice * 0.22 + moonRing * 0.24 + fresnel * 0.2) * uAlpha;
           gl_FragColor = vec4(col, alpha);
         }
       `,
     });
 
-    const drumGeo = new THREE.CylinderGeometry(2.44, 2.36, 4.38, 6, 1, true);
+    // Tapered Royal Palace Lantern Body (宽肩收腰六角宫灯身，告别呆板直筒！)
+    const rTopBody = 2.54;
+    const rBotBody = 2.08;
+    const yTopBody = 2.26;
+    const yBotBody = -1.94;
+    const bodyHeight = yTopBody - yBotBody;
+    const bodyMidY = (yTopBody + yBotBody) * 0.5;
+
+    const drumGeo = new THREE.CylinderGeometry(rTopBody, rBotBody, bodyHeight, 6, 1, true);
     const drumMesh = new THREE.Mesh(drumGeo, silkMat);
-    drumMesh.position.y = 0.14;
-    // Align CylinderGeometry's 6 vertices with our particle hex angles
+    drumMesh.position.y = bodyMidY;
     drumMesh.rotation.y = Math.PI / 6;
     this.craftGroup.add(drumMesh);
 
-    // 2. Real PBR Imperial Glazed Ceramic Roof (深度青金琉璃瓦，真实金属反光与明暗体积感)
+    // Upper Glowing Clerestory Pavilion Drum (上层镂空六角灯阁)
+    const upperDrumGeo = new THREE.CylinderGeometry(1.42, 1.52, 0.88, 6, 1, true);
+    const upperDrumMesh = new THREE.Mesh(upperDrumGeo, silkMat);
+    upperDrumMesh.position.y = 3.02;
+    upperDrumMesh.rotation.y = Math.PI / 6;
+    this.craftGroup.add(upperDrumMesh);
+
+    // 2. Real PBR Imperial Glazed Ceramic Roof (深度青金琉璃瓦 + 鎏金脊梁)
     const roofMat = new THREE.MeshPhysicalMaterial({
-      color: 0x163842,
-      emissive: 0x0a1c22,
-      metalness: 0.35,
-      roughness: 0.22,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.15,
+      color: 0x153b46,
+      emissive: 0x091c24,
+      metalness: 0.38,
+      roughness: 0.2,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.12,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
       side: THREE.DoubleSide,
     });
 
-    // Helper: create curved Chinese hexagonal eaves using LatheGeometry(pts, 6)
-    const makeCurvedRoof = (rTop, rBot, yTop, yDrop, curlUp) => {
-      const pts = [];
-      for (let i = 0; i <= 16; i++) {
-        const t = i / 16;
-        const r = rTop + (rBot - rTop) * Math.pow(t, 0.92);
-        const y = yTop - yDrop * Math.pow(t, 0.72) + Math.pow(t, 4.1) * curlUp;
-        pts.push(new THREE.Vector2(r, y));
-      }
-      const geo = new THREE.LatheGeometry(pts, 6);
-      const mesh = new THREE.Mesh(geo, roofMat);
-      mesh.rotation.y = Math.PI / 6;
-      return mesh;
-    };
-
-    // Upper Pavilion Eaves + Main Grand Sweeping Eaves
-    this.craftGroup.add(makeCurvedRoof(0.32, 1.98, 4.08, 0.92, 0.34));
-    this.craftGroup.add(makeCurvedRoof(1.42, 3.46, 3.22, 1.05, 0.48));
-
-    // 3. Real PBR Burnished Champagne-Gold & Ruby Glaze Materials (真实金属拉丝与玉石高光)
     const goldMat = new THREE.MeshPhysicalMaterial({
-      color: 0xd4a454,
-      emissive: 0x2a1806,
-      metalness: 0.88,
-      roughness: 0.24,
-      clearcoat: 0.5,
+      color: 0xdca952,
+      emissive: 0x2e1a06,
+      metalness: 0.9,
+      roughness: 0.22,
+      clearcoat: 0.55,
       transparent: true,
       opacity: 0.96,
     });
@@ -1327,57 +1325,132 @@ export class LanternScene {
       opacity: 0.94,
     });
 
-    this.craftPbrMaterials = [roofMat, goldMat, rubyMat];
+    const jadeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x28857f,
+      emissive: 0x0a2626,
+      metalness: 0.15,
+      roughness: 0.16,
+      clearcoat: 0.95,
+      transparent: true,
+      opacity: 0.94,
+    });
 
-    const pillarGeo = new THREE.CylinderGeometry(0.045, 0.045, 4.46, 8);
-    const beadGeo = new THREE.SphereGeometry(0.14, 14, 12);
+    this.craftPbrMaterials = [roofMat, goldMat, rubyMat, jadeMat];
+
+    // Helper: create curved Chinese hexagonal eaves + 6 sculpted 3D golden ridges & upturned finials!
+    const buildImperialRoofTier = (rTop, rBot, yTop, yDrop, curlUp, ridgeRadius) => {
+      const pts = [];
+      for (let i = 0; i <= 18; i++) {
+        const t = i / 18;
+        const r = rTop + (rBot - rTop) * Math.pow(t, 0.92);
+        const y = yTop - yDrop * Math.pow(t, 0.72) + Math.pow(t, 4.1) * curlUp;
+        pts.push(new THREE.Vector2(r, y));
+      }
+      const roofMesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 6), roofMat);
+      roofMesh.rotation.y = Math.PI / 6;
+      this.craftGroup.add(roofMesh);
+
+      // 6 Sculpted 3D Golden Curved Corner Ridges (六道鎏金戗脊 + 翘角宝珠)
+      const tipOrbGeo = new THREE.SphereGeometry(ridgeRadius * 2.4, 12, 10);
+      for (let s = 0; s < 6; s++) {
+        const a = (s / 6) * Math.PI * 2;
+        const curvePts = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = i / 12;
+          const r = (rTop + (rBot - rTop) * Math.pow(t, 0.92)) * 1.015;
+          const y = yTop - yDrop * Math.pow(t, 0.72) + Math.pow(t, 4.1) * curlUp + 0.035;
+          curvePts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+        }
+        const curve = new THREE.CatmullRomCurve3(curvePts);
+        const ridge = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, ridgeRadius, 8, false), goldMat);
+        this.craftGroup.add(ridge);
+
+        // Gleaming golden pearl finial at each upturned eave tip
+        const endPt = curvePts[curvePts.length - 1];
+        const orb = new THREE.Mesh(tipOrbGeo, goldMat);
+        orb.position.copy(endPt).add(new THREE.Vector3(0, ridgeRadius * 1.4, 0));
+        this.craftGroup.add(orb);
+      }
+    };
+
+    // Upper Pavilion Eaves + Main Grand Sweeping Eaves
+    buildImperialRoofTier(0.32, 2.08, 4.35, 0.92, 0.38, 0.034);
+    buildImperialRoofTier(1.42, 3.55, 3.22, 1.08, 0.54, 0.044);
+
+    // 6 Tapered Golden Corner Pillars + Crimson Corner Brackets (收腰鎏金立柱 + 雀替斗拱) + Mini Ruby Lanterns
+    const beadGeo = new THREE.SphereGeometry(0.145, 14, 12);
+    const bracketGeo = new THREE.BoxGeometry(0.12, 0.34, 0.56);
     for (let s = 0; s < 6; s++) {
       const a = (s / 6) * Math.PI * 2;
-      const pillar = new THREE.Mesh(pillarGeo, goldMat);
-      pillar.position.set(Math.cos(a) * 2.46, 0.14, Math.sin(a) * 2.46);
+      const pTop = new THREE.Vector3(Math.cos(a) * (rTopBody + 0.03), yTopBody + 0.06, Math.sin(a) * (rTopBody + 0.03));
+      const pBot = new THREE.Vector3(Math.cos(a) * (rBotBody + 0.03), yBotBody - 0.06, Math.sin(a) * (rBotBody + 0.03));
+      const pillarCurve = new THREE.LineCurve3(pBot, pTop);
+      const pillar = new THREE.Mesh(new THREE.TubeGeometry(pillarCurve, 4, 0.052, 8, false), goldMat);
       this.craftGroup.add(pillar);
 
-      // Corner mini glowing ruby pendant under each upturned eave
+      // Decorative crimson-lacquer bracket under eave corner
+      const br = new THREE.Mesh(bracketGeo, rubyMat);
+      br.position.set(Math.cos(a) * (rTopBody + 0.22), yTopBody + 0.1, Math.sin(a) * (rTopBody + 0.22));
+      br.rotation.y = -a + Math.PI / 2;
+      this.craftGroup.add(br);
+
+      // Corner mini glowing ruby pendant lantern under each upturned main eave
       const bead = new THREE.Mesh(beadGeo, rubyMat);
-      bead.scale.set(1.0, 1.35, 1.0);
-      bead.position.set(Math.cos(a) * 3.42, 2.32, Math.sin(a) * 3.42);
+      bead.scale.set(1.0, 1.38, 1.0);
+      bead.position.set(Math.cos(a) * 3.52, 2.28, Math.sin(a) * 3.52);
       this.craftGroup.add(bead);
     }
 
-    // Upper & Lower Sculpted Hexagonal Gold Collar Rings
-    const ringGeo = new THREE.TorusGeometry(2.46, 0.055, 10, 6);
-    const topRing = new THREE.Mesh(ringGeo, goldMat);
+    // Sculpted Upper & Lower Hexagonal Gold Cornice Collars (上下鎏金雕花腰环)
+    const topRing = new THREE.Mesh(new THREE.TorusGeometry(rTopBody + 0.03, 0.068, 10, 6), goldMat);
     topRing.rotation.x = Math.PI / 2;
-    topRing.position.y = 2.35;
+    topRing.position.y = yTopBody + 0.04;
     this.craftGroup.add(topRing);
 
-    const botRing = new THREE.Mesh(ringGeo, goldMat);
+    const botRing = new THREE.Mesh(new THREE.TorusGeometry(rBotBody + 0.03, 0.068, 10, 6), goldMat);
     botRing.rotation.x = Math.PI / 2;
-    botRing.position.y = -2.06;
+    botRing.position.y = yBotBody - 0.04;
     this.craftGroup.add(botRing);
 
-    // Sculpted Lotus Crown Spire at Top (宝顶)
+    // Sculpted Multi-Bead Imperial Lotus Crown Spire at Top (御制鎏金宝顶)
     const finialPts = [
-      new THREE.Vector2(0.01, 5.25),
-      new THREE.Vector2(0.14, 4.88),
-      new THREE.Vector2(0.28, 4.55),
-      new THREE.Vector2(0.16, 4.35),
-      new THREE.Vector2(0.42, 4.08),
+      new THREE.Vector2(0.01, 5.55),
+      new THREE.Vector2(0.12, 5.22),
+      new THREE.Vector2(0.28, 4.92),
+      new THREE.Vector2(0.14, 4.68),
+      new THREE.Vector2(0.36, 4.46),
+      new THREE.Vector2(0.46, 4.32),
     ];
-    const finial = new THREE.Mesh(new THREE.LatheGeometry(finialPts, 16), goldMat);
+    const finial = new THREE.Mesh(new THREE.LatheGeometry(finialPts, 18), goldMat);
     this.craftGroup.add(finial);
 
-    // Sculpted Two-Tier Lotus Base Pedestal at Bottom (莲花底座)
+    // 12-Petal Blooming Sculpted Lotus Pedestal at Bottom (12 瓣立体莲花托座)
     const basePts = [
-      new THREE.Vector2(2.42, -2.08),
-      new THREE.Vector2(1.95, -2.42),
-      new THREE.Vector2(1.35, -2.62),
-      new THREE.Vector2(0.75, -2.92),
-      new THREE.Vector2(0.32, -3.12),
+      new THREE.Vector2(rBotBody + 0.02, yBotBody - 0.05),
+      new THREE.Vector2(1.72, -2.35),
+      new THREE.Vector2(1.18, -2.58),
+      new THREE.Vector2(0.62, -2.88),
+      new THREE.Vector2(0.28, -3.08),
     ];
     const baseMesh = new THREE.Mesh(new THREE.LatheGeometry(basePts, 6), roofMat);
     baseMesh.rotation.y = Math.PI / 6;
     this.craftGroup.add(baseMesh);
+
+    const petalGeo = new THREE.SphereGeometry(0.42, 12, 10);
+    for (let p = 0; p < 12; p++) {
+      const pa = (p / 12) * Math.PI * 2;
+      const petal = new THREE.Mesh(petalGeo, p % 2 === 0 ? goldMat : rubyMat);
+      petal.scale.set(0.75, 0.42, 1.35);
+      petal.position.set(Math.cos(pa) * 1.55, -2.36, Math.sin(pa) * 1.55);
+      petal.rotation.y = -pa + Math.PI / 2;
+      petal.rotation.x = 0.42;
+      this.craftGroup.add(petal);
+    }
+
+    // Carved Celadon Jade Peace Knot (底座下方青玉平安扣)
+    const jadeKnot = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 12, 24), jadeMat);
+    jadeKnot.position.y = -3.32;
+    this.craftGroup.add(jadeKnot);
   }
 
   /**
