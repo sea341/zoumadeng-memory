@@ -765,31 +765,15 @@ btnSwitchCam.addEventListener('click', async () => {
   }
 });
 
-// BGM Controls (Built-in 《童话》 Piano/Music Box + Right-click for custom MP3)
-let hasAutoStartedBgm = false;
-function updateBgmUi(playing) {
-  btnBgm.classList.toggle('active', playing);
-  if (audio.customLoaded) {
-    bgmLabel.textContent = playing ? '自定义播放中' : '已暂停';
-  } else {
-    bgmLabel.textContent = playing ? '童话 · 播放中' : '童话';
-  }
-}
-
-// Gently auto-start 《童话》 on the user's first pointer interaction (respects browser autoplay policy)
-window.addEventListener('pointerdown', () => {
-  if (!hasAutoStartedBgm && !audio.bgmPlaying) {
-    hasAutoStartedBgm = true;
-    const playing = audio.startTonghua();
-    updateBgmUi(playing);
-  }
-}, { once: true });
-
+// BGM Controls (Optional custom local audio upload)
 btnBgm.addEventListener('click', () => {
-  hasAutoStartedBgm = true;
-  const playing = audio.toggleBgm();
-  updateBgmUi(playing);
-  showToast(playing ? '🎵 正在播放：《童话》柔光钢琴版' : '已暂停配乐');
+  if (audio.customLoaded) {
+    const playing = audio.toggleCustomBgm();
+    bgmLabel.textContent = playing ? '播放中' : '已暂停';
+    btnBgm.classList.toggle('active', playing);
+  } else {
+    inputBgm.click();
+  }
 });
 btnBgm.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -799,7 +783,8 @@ inputBgm.addEventListener('change', (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   audio.loadCustomBgm(file);
-  updateBgmUi(true);
+  bgmLabel.textContent = '播放中';
+  btnBgm.classList.add('active');
   showToast(`正在播放：${file.name.replace(/\.[^.]+$/, '')}`);
   inputBgm.value = '';
 });
