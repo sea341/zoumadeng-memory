@@ -221,7 +221,7 @@ const scene = new LanternScene(container, {
     }
   },
   onGalleryChange(memory, index, total) {
-    galleryCounter.textContent = `第 ${index + 1} / ${total} 张 · 滚轮 / 方向键 / 左右挥手切图`;
+    galleryCounter.textContent = `第 ${index + 1} / ${total} 张 · 手移向左右两侧翻页（回中不回弹）`;
     galTitle.textContent = memory?.title || `记忆 · ${index + 1}`;
     galDesc.textContent = memory?.desc || '';
     audio.playChime('focus');
@@ -611,9 +611,18 @@ modeButtons.forEach((btn) => {
 // =========================================================================
 // MediaPipe Hand Controller
 // =========================================================================
-let lastHandFlipTime = 0;
-let gallerySwipeAccum = 0;
-let lastSwipeSampleTime = 0;
+// Zone-based zero-backswing gallery page flipper!
+// Hand in center [0.32..0.68] = neutral; move hand right (>0.68) = Next; move hand left (<0.32) = Prev
+let galleryZone = 'center'; // 'left' | 'center' | 'right'
+let lastZoneFlipTime = 0;
+let galleryFistSince = 0;
+
+function clearGalleryZoneHighlight() {
+  btnGalPrev.classList.remove('hand-active');
+  btnGalNext.classList.remove('hand-active');
+  galleryZone = 'center';
+}
+
 const handCtrl = new HandController(webcamVideo, handCanvas, {
   onGesture(g) {
     if (g === 'point') {
@@ -626,17 +635,31 @@ const handCtrl = new HandController(webcamVideo, handCanvas, {
 
     if (g === 'three') {
       if (scene.view !== 'gallery') {
+        clearGalleryZoneHighlight();
         scene.enterGallery();
-        showToast('比 3 手势 · 已进入静赏画廊（左右轻挥手切图 / 握拳返回）');
+        showToast('比 3 手势 · 已进入静赏画廊（手移向屏幕左/右侧即可翻页）');
       }
       return;
     }
 
-    // Inside carriage or gallery: fist returns to the Palace Lantern
-    if (scene.view === 'carriage' || scene.view === 'gallery') {
+    // Inside carriage: fist exits immediately
+    if (scene.view === 'carriage') {
       if (g === 'fist') {
         scene.exitSpecialView();
         showToast('已返回琉璃宫灯');
+      }
+      return;
+    }
+
+    // Inside gallery: only exit on fist when hand is resting in center (prevents accidental exit while flipping!)
+    if (scene.view === 'gallery') {
+      if (g === 'fist' && galleryZone === 'center') {
+        const now = Date.now();
+        if (now - lastZoneFlipTime > 900) {
+          scene.exitSpecialView();
+          clearGalleryZoneHighlight();
+          showToast('已返回琉璃宫灯');
+        }
       }
       return;
     }
@@ -651,27 +674,38 @@ const handCtrl = new HandController(webcamVideo, handCanvas, {
   onPinchEnd() {
     scene.releaseFocus();
   },
-  onSwipe(impulse) {
-    if (scene.view === 'gallery') {
-      const now = Date.now();
-      // Reset accumulator if hand paused for > 320ms
-      if (now - lastSwipeSampleTime > 320) {
-        gallerySwipeAccum = 0;
-      }
-      lastSwipeSampleTime = now;
+  onPalmPos(mirrorX) {
+    if (scene.view !== 'gallery') return;
+    const now = Date.now();
 
-      if (now - lastHandFlipTime < 520) return;
-
-      gallerySwipeAccum += impulse;
-      // Trigger cleanly once hand smoothly glides ~7% of frame width
-      if (Math.abs(gallerySwipeAccum) >= 0.042) {
-        const dir = gallerySwipeAccum < 0 ? 1 : -1; // Right-to-Left = Next page, Left-to-Right = Prev page
-        gallerySwipeAccum = 0;
-        lastHandFlipTime = now;
-        scene.stepGallery(dir);
+    if (mirrorX > 0.68) {
+      btnGalNext.classList.add('hand-active');
+      btnGalPrev.classList.remove('hand-active');
+      if (galleryZone !== 'right' || now - lastZoneFlipTime > 1050) {
+        galleryZone = 'right';
+        lastZoneFlipTime = now;
+        scene.stepGallery(1);
       }
-      return;
+    } else if (mirrorX < 0.32) {
+      btnGalPrev.classList.add('hand-active');
+      btnGalNext.classList.remove('hand-active');
+      if (galleryZone !== 'left' || now - lastZoneFlipTime > 1050) {
+        galleryZone = 'left';
+        lastZoneFlipTime = now;
+        scene.stepGallery(-1);
+      }
+    } else {
+      // Returned to neutral center zone -> ready for next flip, ZERO bounce-back!
+      galleryZone = 'center';
+      btnGalPrev.classList.remove('hand-active');
+      btnGalNext.classList.remove('hand-active');
     }
+  },
+  onPalmLost() {
+    clearGalleryZoneHighlight();
+  },
+  onSwipe(impulse) {
+    if (scene.view === 'gallery') return;
     scene.addSpinImpulse(impulse);
   },
   onTilt(t) {

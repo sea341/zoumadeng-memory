@@ -176,6 +176,7 @@ export class HandController {
     const landmarks = results.multiHandLandmarks?.[0];
     if (!landmarks) {
       this.prevPalmX = null;
+      this.callbacks.onPalmLost?.();
       if (this.isPinching) {
         this.isPinching = false;
         this.callbacks.onPinchEnd?.();
@@ -188,6 +189,9 @@ export class HandController {
 
     // Palm center (landmark 9: middle finger MCP)
     const palm = landmarks[9];
+    // Mirrored X in [0, 1]: 0 = user's left side of screen, 1 = user's right side of screen
+    this.callbacks.onPalmPos?.(1.0 - palm.x, palm.y);
+
     if (this.prevPalmX !== null) {
       const dx = palm.x - this.prevPalmX;
       // Note: video is mirrored; moving real hand right decreases normalized x
